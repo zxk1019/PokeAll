@@ -6,7 +6,7 @@ export type Lang = 'zh' | 'en' | 'es';
 /** Texto en varios idiomas. Si falta uno, es que no está traducido. */
 export type L = Partial<Record<Lang, string>>;
 /** Web de la que sale una descripción que PokeAPI no trae (ver scripts/fill-missing.mjs) */
-export type Source = 'w52' | 'wdx' | 'pdb' | 'ser' | 'pcn' | 'pos' | 'api';
+export type Source = 'w52' | 'wdx' | 'pdb' | 'ser' | 'pcn' | 'pos' | 'api' | 'own';
 export type Src = Partial<Record<Lang, Source>>;
 
 export interface Pokemon {
@@ -117,7 +117,7 @@ export function loadDb(): Promise<Db> {
 }
 
 /** Devuelve el resultado de una promesa (o null mientras carga). */
-function usePromise<T>(factory: () => Promise<T>): { data: T | null; error: string | null } {
+export function usePromise<T>(factory: () => Promise<T>): { data: T | null; error: string | null } {
   const [state, setState] = useState<{ data: T | null; error: string | null }>({ data: null, error: null });
   useEffect(() => {
     let alive = true;

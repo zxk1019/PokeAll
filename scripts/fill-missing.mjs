@@ -33,7 +33,7 @@ let cache = {};
 try { cache = JSON.parse(await readFile(FILE, 'utf8')); } catch { /* primera vez */ }
 // Textos que no sirven: "ーーー", "- - -" o el de relleno de los juegos nuevos ("This move can't be used...")
 // (y trozos de la web que no son descripciones, por si alguna vez se cuelan)
-const DUMMY = [/^this move can.t be used\./i, /^este movimiento no se puede usar/i, /^(无法使用这个招式|無法使用這個招式)/, /^dummy/i,
+const DUMMY = [/^this move can.t be used\./i, /^este movimiento no se puede usar/i, /^(无法使用|無法使用)(这个|這個|此)招式/, /^dummy/i, /^ダミー/,
   /^support us on patreon/i, /^pok.mon and all respective names/i];
 const useless = text => /^[\s\-ー―—.…?？]*$/.test(text) || DUMMY.some(re => re.test(text.trim()));
 // Si quedó guardado alguno, se borra para volver a buscarlo

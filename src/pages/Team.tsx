@@ -1,11 +1,57 @@
 import { useState } from 'react';
-import { useDb } from '../lib/data';
+import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link, navigate, useLocation } from '../lib/router';
-import { TEAM_SIZE, useTeam } from '../lib/storage';
+import { TEAM_SIZE, useTeam, useTeamSets } from '../lib/storage';
 import { effectiveness, multLabel } from '../lib/pokemon';
-import { Section, Sprite, Status, TypeBadge, Types } from '../components/ui';
+import { speciesName, toShowdown, useCalc } from '../lib/calc';
+import { CopyNamesButton, Section, Sprite, Status, TypeBadge, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
+import { SetEditor } from '../components/SetEditor';
+
+/** Configuración de combate de cada miembro. Cerrada al principio: así la calculadora (que pesa) solo se descarga si se abre. */
+function TeamSets({ members }: { members: Pokemon[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <Section title={t('set.title')} aside={<button className="btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? t('set.close') : t('set.open')}</button>}>
+      <p className="muted small">{t('set.hint')}</p>
+      {open && <TeamSetsBody members={members} />}
+    </Section>
+  );
+}
+
+function TeamSetsBody({ members }: { members: Pokemon[] }) {
+  const { data: db } = useDb();
+  const { data: calc, error } = useCalc();
+  const { t, n } = useI18n();
+  const { sets, setSet } = useTeamSets();
+  const [sel, setSel] = useState(0);
+  const [copied, setCopied] = useState(false);
+  if (!db || !calc) return <Status error={error} />;
+  const p = members[Math.min(sel, members.length - 1)];
+  const exportText = async () => {
+    try { await navigator.clipboard.writeText(toShowdown(calc, db, members, sets)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* sin portapapeles */ }
+  };
+  return (
+    <>
+      <div className="chips" role="tablist">
+        {members.map((m, i) => (
+          <button key={i} role="tab" aria-selected={m === p} className={'chip set-tab' + (m === p ? ' active' : '')} onClick={() => setSel(i)}>
+            <Sprite id={m.id} size={32} /> {n(m.n)}
+          </button>
+        ))}
+      </div>
+      {speciesName(calc, db, p) === null && <p className="note">{t('set.unsupported')}</p>}
+      <SetEditor key={p.id} calc={calc} p={p} value={sets[p.id]} onChange={s => setSet(p.id, s)} />
+      <div className="actions">
+        <button className="btn primary" onClick={exportText}>⇩ {copied ? t('tr.copied') : t('set.export')}</button>
+        <Link to="/calc" className="btn">⚔ {t('calc.title')}</Link>
+      </div>
+      <p className="muted small">{t('set.exportHint')}</p>
+    </>
+  );
+}
 
 export function TeamPage() {
   const { data: db, error } = useDb();
@@ -58,7 +104,10 @@ export function TeamPage() {
       <div className="team-slots">
         {Array.from({ length: TEAM_SIZE }, (_, i) => {
           const p = members[i];
-          if (!p) return <div key={i} className="team-slot empty" aria-hidden>+</div>;
+          // Un hueco vacío lleva al buscador de arriba
+          if (!p) return viewingShared
+            ? <div key={i} className="team-slot empty" aria-hidden>+</div>
+            : <button key={i} type="button" className="team-slot empty" aria-label={t('team.add')} onClick={() => document.querySelector<HTMLInputElement>('.picker input')?.focus()}>+</button>;
           return (
             <div key={i} className="team-slot card">
               {!viewingShared && <button className="slot-remove" onClick={() => remove(i)} aria-label={`✕ ${n(p.n)}`}>✕</button>}
@@ -77,9 +126,12 @@ export function TeamPage() {
           {!viewingShared && (
             <div className="actions">
               <button className="btn" onClick={share}>🔗 {copied ? t('tr.copied') : t('team.share')}</button>
+              <CopyNamesButton list={members} />
               <button className="btn" onClick={() => setTeam([])}>{t('team.clear')}</button>
             </div>
           )}
+
+          {!viewingShared && <TeamSets members={members} />}
 
           <Section title={t('team.defense')}>
             <p className="muted small">{t('team.defenseHint')}</p>

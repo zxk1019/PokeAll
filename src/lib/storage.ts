@@ -60,3 +60,12 @@ export function useTeam() {
     isFull: team.length >= TEAM_SIZE,
   };
 }
+
+/** Configuración de un Pokémon para combates. Lo que falte toma un valor por defecto (ver withDefaults en calc.ts). */
+export interface PokeSet { level?: number; ability?: number; item?: number; tera?: number; nature?: number; evs?: number[]; moves?: number[] }
+
+/** Configuración de cada Pokémon del equipo, por id de Pokémon */
+export function useTeamSets() {
+  const [sets, setSets] = useStored<Record<string, PokeSet>>('team-sets', {});
+  return { sets, setSet: (id: number, s: PokeSet) => setSets({ ...sets, [id]: s }) };
+}

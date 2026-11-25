@@ -16,6 +16,7 @@ export const NAV: { path: string; key: Key; icon?: string }[] = [
   { path: '/translator', key: 'nav.translator', icon: '文' },
   { path: '/compare', key: 'nav.compare', icon: '⇄' },
   { path: '/team', key: 'nav.team', icon: '⬡' },
+  { path: '/calc', key: 'nav.calc', icon: '⚔' },
   { path: '/games', key: 'nav.games', icon: '🎮' },
   { path: '/favorites', key: 'nav.favorites', icon: '★' },
 ];

@@ -83,7 +83,9 @@ function cleanText(t, code) {
 
 // Textos de relleno de los juegos nuevos ("Este movimiento no se puede usar, por lo que sería mejor olvidarlo...").
 // Ojo: solo el principio exacto, porque "no puede usar dos veces seguidas" sí es una descripción de verdad.
-const USELESS = [/^this move can.t be used\./i, /^este movimiento no se puede usar/i, /^(无法使用这个招式|無法使用這個招式)/, /^\?+$/, /^dummy/i];
+// Tampoco los de relleno de los datos del juego: "ダミーデータ" (Z-movimientos especiales en chino) y "ーーー" (MO en chino).
+const USELESS = [/^this move can.t be used\./i, /^este movimiento no se puede usar/i, /^(无法使用|無法使用)(这个|這個|此)招式/, /^\?+$/, /^dummy/i,
+  /^ダミー/, /^[\s\-ー―—.…?？]+$/];
 
 // Descripción más reciente por idioma. orderOf(row) = cuanto mayor, más nuevo.
 async function latestText(file, idCol, orderOf) {
@@ -375,6 +377,15 @@ const moves = (await csv('moves')).filter(r => Number(r.id) < 10000).map(r => {
   if (moveTm.has(id)) m.tm = moveTm.get(id);
   return m;
 });
+// Los movimientos Z salen dos veces en PokeAPI (--physical y --special) pero en el juego son uno solo con la misma descripción;
+// en chino la versión especial solo trae relleno ("ダミーデータ"), así que usa la de la física.
+{
+  const bySlug = new Map(moves.map(m => [m.slug, m]));
+  for (const m of moves) {
+    const phys = m.slug.endsWith('--special') && bySlug.get(m.slug.replace(/--special$/, '--physical'));
+    if (phys) for (const [l, text] of Object.entries(phys.d)) m.d[l] ??= text;
+  }
+}
 
 // ---------- objetos ----------
 console.log('Objetos...');
@@ -518,6 +529,12 @@ for (const [id, n] of regionNames) regions[id] = n;
 // "src" guarda de qué web sale cada descripción para que la web lo diga.
 let extra = {};
 try { extra = JSON.parse(await readFile(join(ROOT, 'data-extra', 'texts.json'), 'utf8')); } catch { /* no hay */ }
+// data-extra/translations.json: traducciones propias (al chino simplificado) de descripciones que no tienen texto oficial
+// en ese idioma en ningún juego ni web. Solo rellenan huecos, como lo de arriba, y la web avisa de que no son oficiales.
+try {
+  const own = JSON.parse(await readFile(join(ROOT, 'data-extra', 'translations.json'), 'utf8'));
+  for (const [k, text] of Object.entries(own)) if (!k.startsWith('_') && !extra[k]) extra[k] = [text, 'own'];
+} catch { /* no hay */ }
 // Efecto detallado de las habilidades (a:<id>:e:<idioma>): lo escriben las wikis, no es texto del juego.
 // Va en su propio archivo (ability-effects.json), que solo se descarga al abrir una habilidad.
 const abilityEffects = {};

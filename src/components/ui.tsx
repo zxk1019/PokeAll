@@ -123,7 +123,27 @@ export const SOURCES: Record<Source, { name: string; url: string; cc?: true }> =
   pcn: { name: '宝可梦中国官网', url: 'https://www.pokemon.cn' },
   pos: { name: 'Pokéos', url: 'https://www.pokeos.com' },
   api: { name: 'PokeAPI', url: 'https://pokeapi.co' },
+  own: { name: 'PokeAll', url: 'https://github.com/zxk1019/PokeAll' },
 };
+
+/** Botón que copia los nombres de una lista de Pokémon en los 3 idiomas, separados por tabuladores
+ *  (se pega como tabla en Excel / Google Sheets). */
+export function CopyNamesButton({ list }: { list: Pokemon[] }) {
+  const { data: db } = useDb();
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    const pinyin = (id: number) => db?.search.find(e => e.kind === 'p' && e.id === id)?.pinyin ?? '';
+    const rows = [['#', '中文', 'Pinyin', 'English', 'Español'],
+      ...list.map(p => [dexNumber(p.sp), p.n.zh ?? '', pinyin(p.id), p.n.en ?? '', p.n.es ?? ''])];
+    try {
+      await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* sin portapapeles */ }
+  };
+  return <button className="btn" onClick={copy} title={t('names.copyHint')}>文 {copied ? t('tr.copied') : t('names.copy')}</button>;
+}
 
 /** Enlace a la web de un texto; las wikis CC BY-NC-SA piden citar también la licencia, así que va al lado. */
 export function SourceLink({ source }: { source: Source }) {
@@ -145,7 +165,7 @@ export function Desc({ text, src }: { text: L | undefined; src?: Src }) {
     <div className="desc">
       <p lang={r.lang === 'zh' ? 'zh-Hans' : r.lang ?? undefined}>{r.text}</p>
       {r.lang && r.lang !== lang && <p className="fallback-note">{t('fallbackNote', { lang: t(`lang.${r.lang}` as const) })}</p>}
-      {source && (
+      {source === 'own' ? <p className="fallback-note">{t('ownTranslation')}</p> : source && (
         <p className="fallback-note">
           {t('sourceNote')} <SourceLink source={source} />
         </p>

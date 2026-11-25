@@ -15,7 +15,9 @@ Web de información Pokémon en chino (simplificado), inglés y español. Se pue
 - **Naturalezas**: qué estadística sube y cuál baja, y qué sabores le gustan.
 - **Traductor**: escribe cualquier nombre y te lo da en los 3 idiomas (con botón de copiar).
 - **Comparar**: hasta 4 Pokémon lado a lado.
-- **Equipo**: 6 Pokémon con su cobertura defensiva y ofensiva; se puede compartir con un enlace.
+- **Equipo**: 6 Pokémon con su cobertura defensiva y ofensiva; se puede compartir con un enlace. A cada uno se le puede poner nivel, habilidad, objeto, teratipo, naturaleza, EV y movimientos, y copiar el equipo en el formato de texto de Pokémon Showdown.
+- **Calculadora de daño**: el daño de los movimientos de un Pokémon contra otro (y al revés), con tiempo, campo, pantallas, cambios de estadísticas, estados y teracristalización. Los cálculos los hace [@smogon/calc](https://github.com/smogon/damage-calc) (MIT), la calculadora de Pokémon Showdown, con las reglas de la 9.ª generación; solo se descarga al abrir la calculadora o la configuración del equipo. Las formas que Showdown no tiene (tótems, Pikachu y Eevee compañero, algunas megas nuevas) no se pueden calcular.
+- **Copiar nombres**: en Equipo y Favoritos, un botón copia una tabla con los nombres en chino, pinyin, inglés y español para pegarla en Excel.
 - **Minijuegos**: «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos» y «Pokémon secreto» (uno al día, el mismo para todos, con pistas).
 - **Favoritos**, modo claro/oscuro y buscador global.
 
@@ -57,7 +59,7 @@ PokeAPI no trae muchas descripciones de los juegos nuevos (sobre todo de Escarla
 | Español | [WikiDex](https://www.wikidex.net) y, si no está, [Pokéos](https://www.pokeos.com) y la [Pokédex oficial](https://www.pokemon.com/es/pokedex) | CC BY-NC-SA 3.0 |
 | Inglés | [Pokémon Database](https://pokemondb.net) y [Serebii](https://www.serebii.net) | — |
 
-Solo se usan textos y nombres oficiales de los juegos. No se usan filtraciones, ni traducciones hechas por las wikis (en chino solo cuentan los juegos que salieron en chino, desde Sol/Luna), ni textos deducidos. Lo que nunca salió en un juego en chino no está en la web: 39 objetos de la 3.ª y 4.ª generación (cartas, Pase Tri, MO08...) y la región de Orre. El efecto detallado de las habilidades es la excepción: no es texto del juego sino la explicación que escriben 52poké (chino), WikiDex (español) y Pokémon Database o PokeAPI (inglés), y la web dice de dónde sale. Si algo aún no es oficial, como las habilidades de algunas megaevoluciones nuevas, la web lo dice en vez de inventárselo.
+Solo se usan textos y nombres oficiales de los juegos. No se usan filtraciones, ni traducciones hechas por las wikis (en chino solo cuentan los juegos que salieron en chino, desde Sol/Luna), ni textos deducidos. Lo que nunca salió en un juego en chino no está en la web: 39 objetos de la 3.ª y 4.ª generación (cartas, Pase Tri, MO08...) y la región de Orre. El efecto detallado de las habilidades es la excepción: no es texto del juego sino la explicación que escriben 52poké (chino), WikiDex (español) y Pokémon Database o PokeAPI (inglés), y la web dice de dónde sale. Si una descripción no tiene texto oficial en chino en ningún juego ni web (pero el objeto sí salió en un juego en chino), se traduce a mano al chino simplificado en `data-extra/translations.json` y la web avisa de que es una traducción de PokeAll; hoy solo es el Estuche de MT. Si algo aún no es oficial, como las habilidades de algunas megaevoluciones nuevas, la web lo dice en vez de inventárselo.
 
 Lo que encuentra se guarda en `data-extra/texts.json` (este sí se sube a git) y `build-data.mjs` lo usa solo para rellenar huecos: lo que trae PokeAPI siempre gana. En la web, debajo de esos textos sale de qué página vienen.
 

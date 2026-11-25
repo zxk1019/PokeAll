@@ -13,6 +13,7 @@ import { NaturesPage } from './pages/Natures';
 import { TranslatorPage } from './pages/Translator';
 import { ComparePage } from './pages/Compare';
 import { TeamPage } from './pages/Team';
+import { CalcPage } from './pages/Calc';
 import { QuizPage } from './pages/games/Quiz';
 import { GamesPage } from './pages/games/Games';
 import { HigherLowerPage } from './pages/games/HigherLower';
@@ -51,6 +52,7 @@ function Route() {
     case 'translator': return <TranslatorPage />;
     case 'compare': return <ComparePage />;
     case 'team': return <TeamPage />;
+    case 'calc': return <CalcPage />;
     case 'games': return <GamesPage />;
     case 'quiz': return <QuizPage />;
     case 'cry': return <QuizPage key="cry" mode="cry" />;
