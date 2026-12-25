@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useDb, type Db, type Move } from '../lib/data';
 import { useI18n } from '../lib/i18n';
-import { useStored, useTeam, useTeamSets, type PokeSet } from '../lib/storage';
+import { useStored, useTeam, type PokeSet } from '../lib/storage';
 import { moveName, speciesName, toCalcPokemon, useCalc, withDefaults, type Calc } from '../lib/calc';
 import { typeSlug } from '../lib/pokemon';
 import { Section, Sprite, Status, Types } from '../components/ui';
@@ -75,8 +75,7 @@ export function CalcPage() {
 function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string; value: Side; onChange: (s: Side) => void }) {
   const { data: db } = useDb();
   const { t, n } = useI18n();
-  const { team } = useTeam();
-  const { sets } = useTeamSets();
+  const { team, sets } = useTeam();
   if (!db) return null;
   const p = value.id ? db.pokemon.get(value.id) : undefined;
   const set = (patch: Partial<Side>) => onChange({ ...value, ...patch });
@@ -90,7 +89,7 @@ function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string;
         <div className="calc-team">
           <span className="muted small">{t('calc.fromTeam')}</span>
           {team.map((id, i) => (
-            <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} onClick={() => set({ id, set: sets[id] ?? {}, tera: false })}>
+            <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} onClick={() => set({ id, set: sets[i], tera: false })}>
               <Sprite id={id} size={36} />
             </button>
           ))}

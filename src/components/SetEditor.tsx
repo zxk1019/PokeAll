@@ -1,5 +1,5 @@
 // Formulario para la configuración de combate de un Pokémon (equipo y calculadora de daño).
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useDb, useLearnsets, type L, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import type { PokeSet } from '../lib/storage';
@@ -8,12 +8,25 @@ import { STELLAR, STELLAR_NAME, holdableItems, learnable, toCalcPokemon, withDef
 const MAX_EV = 252;
 const MAX_TOTAL = 510;
 
+/** Casilla de numero que se puede borrar y reescribir: el limite se aplica a lo guardado, y al salir se ve ese valor.
+ *  Vacia cuenta como 0 si el 0 vale; si no, se queda el valor anterior. */
+function NumberInput({ value, min, max, step, onChange }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input type="number" min={min} max={max} step={step} value={draft ?? value} onBlur={() => setDraft(null)}
+      onChange={e => {
+        setDraft(e.target.value);
+        if (e.target.value !== '' || min === 0) onChange(Math.max(min, Math.min(max, Math.round(+e.target.value))));
+      }} />
+  );
+}
+
 export function SetEditor({ calc, p, value, onChange }: { calc: Calc; p: Pokemon; value: PokeSet | undefined; onChange: (s: PokeSet) => void }) {
   const { data: db } = useDb();
   const { data: learnsets } = useLearnsets();
   const { t, n, lang } = useI18n();
   const collator = useMemo(() => new Intl.Collator(lang === 'zh' ? 'zh-Hans-u-co-pinyin' : lang), [lang]);
-  const items = useMemo(() => (db ? holdableItems(calc, db) : []), [calc, db]);
+  const items = useMemo(() => (db ? holdableItems(calc, db, p) : []), [calc, db, p]);
   const moves = useMemo(() => (db ? learnable(db, learnsets, p).filter(m => m.n[lang] || m.n.en) : []), [db, learnsets, p, lang]);
   if (!db) return null;
 
@@ -23,8 +36,8 @@ export function SetEditor({ calc, p, value, onChange }: { calc: Calc; p: Pokemon
   const total = s.evs.reduce((a, b) => a + b, 0);
   const setEv = (i: number, v: number) => {
     const evs = [...s.evs];
-    // No deja pasar de 252 por estadística ni de 510 en total
-    evs[i] = Math.max(0, Math.min(MAX_EV, MAX_TOTAL - (total - s.evs[i]), Math.round(v) || 0));
+    // No deja pasar de 510 en total
+    evs[i] = Math.min(v, MAX_TOTAL - (total - s.evs[i]));
     set({ evs });
   };
   const setMove = (i: number, id: number) => {
@@ -38,7 +51,7 @@ export function SetEditor({ calc, p, value, onChange }: { calc: Calc; p: Pokemon
   return (
     <div className="set-form">
       <label>{t('set.level')}
-        <input type="number" min={1} max={100} value={s.level} onChange={e => set({ level: Math.max(1, Math.min(100, +e.target.value || 1)) })} />
+        <NumberInput value={s.level} min={1} max={100} onChange={level => set({ level })} />
       </label>
       <label>{t('set.ability')}
         <select value={s.ability ?? ''} onChange={e => set({ ability: +e.target.value })}>
@@ -48,6 +61,8 @@ export function SetEditor({ calc, p, value, onChange }: { calc: Calc; p: Pokemon
       <label>{t('set.item')}
         <select value={s.item ?? ''} onChange={e => set({ item: +e.target.value || undefined })}>
           <option value="">—</option>
+          {/* Un objeto guardado antes que ya no sale en la lista */}
+          {s.item && !items.some(i => i.id === s.item) && <option value={s.item}>{n(db.items.get(s.item)?.n)}</option>}
           {byName(items).map(i => <option key={i.id} value={i.id}>{n(i.n)}</option>)}
         </select>
       </label>
@@ -71,7 +86,7 @@ export function SetEditor({ calc, p, value, onChange }: { calc: Calc; p: Pokemon
         {STAT_KEYS.map((k, i) => (
           <label key={k}>
             <span>{statName(i)}</span>
-            <input type="number" min={0} max={MAX_EV} step={4} value={s.evs[i]} onChange={e => setEv(i, +e.target.value)} />
+            <NumberInput value={s.evs[i]} min={0} max={MAX_EV} step={4} onChange={v => setEv(i, v)} />
             {stats && <span className="set-stat" title={t('set.finalStat')}>{stats[k]}</span>}
           </label>
         ))}

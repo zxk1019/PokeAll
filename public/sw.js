@@ -1,6 +1,8 @@
 // Service worker: guarda la web, los datos y las imágenes para que funcione sin internet.
 // VERSION la pone el build (vite.config.ts) con un hash de los datos y la web: si algo cambia, los móviles descargan lo nuevo.
 const VERSION = '__BUILD_VERSION__';
+// Tambien la pone el build: todos los JS y CSS, incluida la calculadora, que index.html no menciona.
+const ASSETS = [/* __BUILD_ASSETS__ */];
 // Los nombres de caché siguen siendo los del nombre antiguo (TriDex): son internos y no se ven.
 const CORE = `tridex-core-${VERSION}`;
 const IMAGES = 'tridex-images';
@@ -12,11 +14,7 @@ const DATA = ['meta', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CORE);
-    await cache.addAll(['./', './manifest.webmanifest', './icon.svg', ...DATA]);
-    // Los archivos de Vite tienen un hash en el nombre: los sacamos del index.html
-    const html = await (await fetch('./', { cache: 'no-store' })).text();
-    const assets = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+)"/g)].map(m => './' + m[1]);
-    await cache.addAll(assets);
+    await cache.addAll(['./', './manifest.webmanifest', './icon.svg', ...DATA, ...ASSETS]);
     await self.skipWaiting();
   })());
 });
@@ -68,7 +66,7 @@ self.addEventListener('fetch', event => {
   // Datos y archivos de la web: caché y se actualiza por detrás
   event.respondWith((async () => {
     const cache = await caches.open(CORE);
-    const hit = await cache.match(req, { ignoreSearch: true });
+    const hit = await cache.match(req, { ignoreSearch: true, ignoreVary: true });
     const network = fetch(req).then(res => {
       if (res.ok) cache.put(req, res.clone());
       return res;

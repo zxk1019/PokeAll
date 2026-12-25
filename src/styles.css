@@ -123,12 +123,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px 16px 48px; outline: none
 .lang-switch button { border: 0; background: none; padding: 4px 10px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--muted); }
 .lang-switch button.active { background: var(--accent); color: var(--accent-text); }
 .mainnav { border-top: 1px solid var(--border); }
-.mainnav-inner { max-width: 1180px; margin: 0 auto; padding: 0 8px; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.mainnav-inner { max-width: 1180px; margin: 0 auto; padding: 0 8px; display: flex; overflow-x: auto; scrollbar-width: none; }
 .mainnav-inner::-webkit-scrollbar { display: none; }
-.mainnav a { padding: 9px 10px; white-space: nowrap; color: var(--muted); font-size: 0.92rem; border-bottom: 2px solid transparent; text-decoration: none; }
+.mainnav a { padding: 9px 7px; white-space: nowrap; color: var(--muted); font-size: 0.9rem; border-bottom: 2px solid transparent; text-decoration: none; }
 .mainnav a:hover { color: var(--text); }
 .mainnav a.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 .nav-icon { opacity: 0.8; }
+/* Entre movil y pantalla ancha los apartados solo caben sin iconos */
+@media (min-width: 900px) and (max-width: 1200px) { .nav-icon { display: none; } }
 
 @media (max-width: 640px) {
   .topbar-inner { flex-wrap: wrap; }

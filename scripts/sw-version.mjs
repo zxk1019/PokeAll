@@ -14,7 +14,10 @@ const hash = createHash('sha256');
 for (const file of files) hash.update(relative(DIST, file).replaceAll('\\', '/')).update(await readFile(file));
 const version = hash.digest('hex').slice(0, 12);
 
+// Los nombres de los JS y CSS cambian en cada build: el service worker necesita la lista para guardarlos
+const assets = files.map(f => './' + relative(DIST, f).replaceAll('\\', '/')).filter(f => f.startsWith('./assets/'));
+
 const code = await readFile(sw, 'utf8');
-if (!code.includes('__BUILD_VERSION__')) throw new Error('dist/sw.js no tiene __BUILD_VERSION__');
-await writeFile(sw, code.replace('__BUILD_VERSION__', version));
+for (const mark of ['__BUILD_VERSION__', '/* __BUILD_ASSETS__ */']) if (!code.includes(mark)) throw new Error(`dist/sw.js no tiene ${mark}`);
+await writeFile(sw, code.replace('__BUILD_VERSION__', version).replace('/* __BUILD_ASSETS__ */', assets.map(a => `'${a}'`).join(', ')));
 console.log(`sw.js: versión ${version} (${files.length} archivos)`);

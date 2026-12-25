@@ -51,11 +51,18 @@ export function useFavorites() {
 
 export const TEAM_SIZE = 6;
 export function useTeam() {
-  const [team, setTeam] = useStored<number[]>('team', []);
+  const [team, setIds] = useStored<number[]>('team', []);
+  const [saved, setSaved] = useStored<PokeSet[] | Record<string, PokeSet>>('team-sets', []);
+  // Una por hueco, en el mismo orden que team. Antes se guardaban por id de Pokemon: se convierten al leerlas.
+  const sets = team.map((id, i) => (Array.isArray(saved) ? saved[i] : saved[id]) ?? {});
+  const setTeam = (ids: number[], newSets: PokeSet[] = []) => { setSaved(newSets); setIds(ids); };
   return {
     team,
+    sets,
     setTeam,
-    add: (id: number) => { if (team.length < TEAM_SIZE) setTeam([...team, id]); },
+    setSet: (i: number, s: PokeSet) => setSaved(sets.map((old, j) => (j === i ? s : old))),
+    add: (id: number) => { if (team.length < TEAM_SIZE) setTeam([...team, id], sets); },
+    remove: (i: number) => setTeam(team.filter((_, j) => j !== i), sets.filter((_, j) => j !== i)),
     has: (id: number) => team.includes(id),
     isFull: team.length >= TEAM_SIZE,
   };
@@ -63,9 +70,3 @@ export function useTeam() {
 
 /** Configuración de un Pokémon para combates. Lo que falte toma un valor por defecto (ver withDefaults en calc.ts). */
 export interface PokeSet { level?: number; ability?: number; item?: number; tera?: number; nature?: number; evs?: number[]; moves?: number[] }
-
-/** Configuración de cada Pokémon del equipo, por id de Pokémon */
-export function useTeamSets() {
-  const [sets, setSets] = useStored<Record<string, PokeSet>>('team-sets', {});
-  return { sets, setSet: (id: number, s: PokeSet) => setSets({ ...sets, [id]: s }) };
-}

@@ -56,10 +56,26 @@ export function abilityName(c: Calc, db: Db, id?: number) {
 export const typeName = (db: Db, id?: number) => (id === STELLAR ? STELLAR_NAME.en : id ? db.meta.types.find(t => t.id === id)?.n.en : undefined);
 export const natureName = (db: Db, id?: number) => (id ? db.meta.natures.find(x => x.id === id)?.n.en : undefined) ?? 'Serious';
 
-/** Objetos que se pueden llevar y que la calculadora conoce (Vidasfera, Gafas Elección...) */
-export function holdableItems(c: Calc, db: Db) {
+// Categorias con objetos que hacen algo en combate. La calculadora tambien conoce Poke Balls, fosiles, DT...
+const BATTLE_CATS = new Set([
+  'held-items', 'choice', 'type-enhancement', 'bad-held-items', 'species-specific', 'effort-training', 'plates', 'jewels', 'gameplay', 'plot-advancement',
+  'healing', 'medicine', 'picky-healing', 'in-a-pinch', 'type-protection', 'other',
+]);
+
+/** Objetos utiles en combate que la calculadora conoce, mas las megapiedras (y los discos de Silvally) solo de ese Pokemon */
+export function holdableItems(c: Calc, db: Db, p: Pokemon) {
   const known = new Set([...gen9(c).items].map(i => i.id));
-  return db.itemList.filter(i => known.has(c.toID(i.n.en ?? i.slug)) || known.has(c.toID(i.slug)));
+  const normal = db.pokemon.get(db.species.get(p.sp)?.forms[0] ?? p.id);
+  const base = normal ? speciesName(c, db, normal) : null;
+  const stones = new Set(Object.entries(c.MEGA_STONES)
+    .filter(([, megas]) => Object.keys(megas).some(name => name === base || name.startsWith(base + '-')))
+    .map(([stone]) => c.toID(stone)));
+  return db.itemList.filter(i => {
+    const id = [c.toID(i.n.en ?? i.slug), c.toID(i.slug)].find(x => known.has(x));
+    if (!id) return false;
+    const cat = db.meta.itemCats[i.cat]?.slug;
+    return BATTLE_CATS.has(cat) || stones.has(id) || (cat === 'memories' && base === 'Silvally');
+  });
 }
 
 /** Movimientos que aprende un Pokémon (si la forma no tiene lista propia, la de la forma normal) */
@@ -76,9 +92,9 @@ export const withDefaults = (p: Pokemon, s: PokeSet = {}): Required<Omit<PokeSet
 } as Required<Omit<PokeSet, 'item' | 'nature'>> & PokeSet);
 
 /** Equipo en el formato de texto de Showdown (se pega en "Import from text") */
-export function toShowdown(c: Calc, db: Db, members: Pokemon[], sets: Record<string, PokeSet>): string {
-  return members.map(p => {
-    const s = withDefaults(p, sets[p.id]);
+export function toShowdown(c: Calc, db: Db, members: Pokemon[], sets: PokeSet[]): string {
+  return members.map((p, i) => {
+    const s = withDefaults(p, sets[i]);
     const item = itemName(c, db, s.item);
     const lines = [(speciesName(c, db, p) ?? p.n.en ?? p.slug) + (item ? ` @ ${item}` : '')];
     const ab = abilityName(c, db, s.ability);

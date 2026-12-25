@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link, navigate, useLocation } from '../lib/router';
-import { TEAM_SIZE, useTeam, useTeamSets } from '../lib/storage';
+import { TEAM_SIZE, useTeam } from '../lib/storage';
 import { effectiveness, multLabel } from '../lib/pokemon';
 import { speciesName, toShowdown, useCalc } from '../lib/calc';
 import { CopyNamesButton, Section, Sprite, Status, TypeBadge, Types } from '../components/ui';
@@ -25,11 +25,12 @@ function TeamSetsBody({ members }: { members: Pokemon[] }) {
   const { data: db } = useDb();
   const { data: calc, error } = useCalc();
   const { t, n } = useI18n();
-  const { sets, setSet } = useTeamSets();
+  const { sets, setSet } = useTeam();
   const [sel, setSel] = useState(0);
   const [copied, setCopied] = useState(false);
   if (!db || !calc) return <Status error={error} />;
-  const p = members[Math.min(sel, members.length - 1)];
+  const slot = Math.min(sel, members.length - 1);
+  const p = members[slot];
   const exportText = async () => {
     try { await navigator.clipboard.writeText(toShowdown(calc, db, members, sets)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* sin portapapeles */ }
   };
@@ -37,13 +38,13 @@ function TeamSetsBody({ members }: { members: Pokemon[] }) {
     <>
       <div className="chips" role="tablist">
         {members.map((m, i) => (
-          <button key={i} role="tab" aria-selected={m === p} className={'chip set-tab' + (m === p ? ' active' : '')} onClick={() => setSel(i)}>
+          <button key={i} role="tab" aria-selected={i === slot} className={'chip set-tab' + (i === slot ? ' active' : '')} onClick={() => setSel(i)}>
             <Sprite id={m.id} size={32} /> {n(m.n)}
           </button>
         ))}
       </div>
       {speciesName(calc, db, p) === null && <p className="note">{t('set.unsupported')}</p>}
-      <SetEditor key={p.id} calc={calc} p={p} value={sets[p.id]} onChange={s => setSet(p.id, s)} />
+      <SetEditor key={slot} calc={calc} p={p} value={sets[slot]} onChange={s => setSet(slot, s)} />
       <div className="actions">
         <button className="btn primary" onClick={exportText}>⇩ {copied ? t('tr.copied') : t('set.export')}</button>
         <Link to="/calc" className="btn">⚔ {t('calc.title')}</Link>
@@ -57,7 +58,7 @@ export function TeamPage() {
   const { data: db, error } = useDb();
   const { t, n } = useI18n();
   const { query } = useLocation();
-  const { team, setTeam, add } = useTeam();
+  const { team, setTeam, add, remove } = useTeam();
   const [copied, setCopied] = useState(false);
   if (!db) return <Status error={error} />;
 
@@ -67,7 +68,6 @@ export function TeamPage() {
   const ids = viewingShared ? sharedIds : team.filter(id => db.pokemon.has(id));
   const members = ids.map(id => db.pokemon.get(id)!);
 
-  const remove = (i: number) => setTeam(team.filter((_, j) => j !== i));
   const share = async () => {
     const url = `${location.origin}${location.pathname}#/team?ids=${team.join(',')}`;
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* sin portapapeles */ }
