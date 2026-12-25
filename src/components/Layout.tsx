@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useI18n, LANGS, LANG_LABEL, type Key } from '../lib/i18n';
 import { Link, useLocation } from '../lib/router';
 import { useStored } from '../lib/storage';
@@ -41,7 +41,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // Altura de la cabecera fija en --header-h, para lo que se pega debajo al hacer scroll (la explicación de la tabla de tipos)
   const header = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = header.current;
     if (!el) return;
     const set = () => document.documentElement.style.setProperty('--header-h', el.offsetHeight + 'px');

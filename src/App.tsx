@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Layout } from './components/Layout';
-import { useI18n } from './lib/i18n';
+import { useDb } from './lib/data';
+import { useI18n, type Key } from './lib/i18n';
 import { Link, useLocation } from './lib/router';
 import { Home } from './pages/Home';
 import { Pokedex } from './pages/Pokedex';
@@ -83,13 +84,31 @@ function Route() {
   }
 }
 
+/** El titulo de cada seccion para la pestaña del navegador y el historial */
+const TITLES: Record<string, Key> = {
+  pokedex: 'nav.pokedex', data: 'nav.data', items: 'nav.items', abilities: 'nav.abilities', moves: 'nav.moves', types: 'nav.types', natures: 'nav.natures',
+  translator: 'tr.title', compare: 'cmp.title', team: 'team.title', calc: 'calc.title', tools: 'nav.tools', speed: 'speed.title', catch: 'catch.title',
+  size: 'size.title', scan: 'scan.title', games: 'nav.games', quiz: 'quiz.title', cry: 'cry.title', 'higher-lower': 'hl.title', 'type-quiz': 'tq.title',
+  daily: 'daily.title', grid: 'grid.title', top10: 'top.title', pack: 'pack.title', favorites: 'nav.favorites',
+};
+
+function usePageTitle() {
+  const { parts: [section, param], query } = useLocation();
+  const { t, n } = useI18n();
+  const { data: db } = useDb();
+  const list = { pokemon: db?.pokemon, item: db?.items, ability: db?.abilities, move: db?.moves }[section ?? ''];
+  const thing = list?.get(Number(param));
+  const name = thing ? n(thing.n) : section === 'search' ? t('search.title', { q: query.get('q') ?? '' }) : TITLES[section] && t(TITLES[section]);
+  const title = name ? `${name} · PokeAll` : `PokeAll · ${t('tagline')}`;
+  useEffect(() => { document.title = title; }, [title]);
+}
+
 export default function App() {
   const { path } = useLocation();
-  const { t } = useI18n();
+  usePageTitle();
 
   // Al cambiar de página, volver arriba
   useEffect(() => { window.scrollTo(0, 0); }, [path]);
-  useEffect(() => { document.title = 'PokeAll · ' + t('tagline'); }, [t]);
 
   return (
     <Layout>
