@@ -1,15 +1,15 @@
 import { useDb } from '../lib/data';
-import { useI18n, LANGS, type Key } from '../lib/i18n';
+import { useI18n, type Key } from '../lib/i18n';
 import { useQueryParam } from '../lib/router';
 import { Page } from '../components/Hero';
-import { NameTriple, Section, Status } from '../components/ui';
+import { Section, Status } from '../components/ui';
 
 // En los datos: 2 ataque, 3 defensa, 4 at. esp., 5 def. esp., 6 velocidad. En la interfaz stat.1 ... stat.5
 const STATS = [2, 3, 4, 5, 6];
 
 export function NaturesPage() {
   const { data: db, error } = useDb();
-  const { t, n, lang } = useI18n();
+  const { t, n } = useI18n();
   const [sel, setSel] = useQueryParam('sel');
   if (!db) return <Status error={error} />;
   const natures = db.meta.natures;
@@ -53,7 +53,6 @@ export function NaturesPage() {
             {picked.up === picked.down ? t('nat.neutral') : <><span className="up">↑ {statName(picked.up)}</span> <span className="down">↓ {statName(picked.down)}</span></>}
           </p>
           {picked.up !== picked.down && <p className="muted">{t('nat.likes')}: {flavor(picked.likes)}, {t('nat.hates')}: {flavor(picked.hates)}</p>}
-          <NameTriple names={picked.n} />
         </section>
       )}
 
@@ -62,7 +61,7 @@ export function NaturesPage() {
           <table className="table">
             <thead>
               <tr>
-                {LANGS.map(l => <th key={l}>{t(`lang.${l}` as Key)}</th>)}
+                <th>{t('col.name')}</th>
                 <th>{t('nat.up')}</th>
                 <th>{t('nat.down')}</th>
                 <th>{t('nat.likes')}</th>
@@ -74,7 +73,7 @@ export function NaturesPage() {
                 const neutral = nat.up === nat.down;
                 return (
                   <tr key={nat.id} className={sel === String(nat.id) ? 'sel' : ''} id={`nature-${nat.id}`}>
-                    {LANGS.map(l => <td key={l} className={l === lang ? 'strong' : ''} lang={l === 'zh' ? 'zh-Hans' : l}>{nat.n[l] ?? '—'}</td>)}
+                    <td className="strong">{n(nat.n)}</td>
                     <td className={neutral ? 'muted' : 'up'}>{neutral ? t('nat.neutral') : '↑ ' + statName(nat.up)}</td>
                     <td className={neutral ? 'muted' : 'down'}>{neutral ? '—' : '↓ ' + statName(nat.down)}</td>
                     <td>{neutral ? '—' : flavor(nat.likes)}</td>

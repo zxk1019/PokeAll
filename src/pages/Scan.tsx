@@ -7,7 +7,7 @@ import { defaultPokemon, dexNumber, toneStyle } from '../lib/pokemon';
 import { DOWNLOAD_MB, loadScanner, type Match } from '../lib/scan';
 import { useSpeech } from '../lib/speech';
 import { Page } from '../components/Hero';
-import { Artwork, NameTriple, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
+import { Artwork, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
 
 /** Por debajo de esto se dice que no esta claro. Por encima acierta el 94% (node scripts/scan/train.mjs --test) */
 const SURE = 0.4;
@@ -153,7 +153,6 @@ export function ScanPage() {
               <div className="actions"><SpeakButton speech={speech} onSay={() => say(best)} /></div>
             </div>
           </div>
-          <NameTriple names={best.n} pinyin={db.search.find(e => e.kind === 'p' && e.id === best.id)?.pinyin} />
           <h3>{t('scan.others')}</h3>
           <ul className="scan-others">
             {result.slice(1).map(m => {

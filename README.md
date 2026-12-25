@@ -1,13 +1,13 @@
 # PokeAll · Pokédex en 中 / EN / ES
 
-Web de información Pokémon en chino (simplificado), inglés y español. Se puede instalar en el móvil como una app (PWA) y funciona sin internet una vez abierta.
+Web de información Pokémon en chino (simplificado), inglés y español. Todo sale solo en el idioma elegido. Se puede instalar en el móvil como una app (PWA) y funciona sin internet una vez abierta.
 
 **Web: https://zxk1019.github.io/PokeAll/**
 
 ## Qué tiene
 
 - **Pokédex**: las 1025 especies y sus formas (Mega, Gigamax, regionales…), con filtros por generación, tipo y categoría y orden por estadísticas. La **búsqueda avanzada** filtra también por habilidad, por movimientos que aprende (hasta 4 a la vez) y por el mínimo de cada estadística.
-- **Ficha de cada Pokémon**: nombres en los 3 idiomas (con pinyin), descripción, datos, habilidades, estadísticas, debilidades, árbol de evolución con sus condiciones, movimientos que aprende, objetos que lleva en estado salvaje, versión variocolor y su grito. Se puede **leer en voz alta** (nombre, categoría y descripción) y escuchar el nombre en cada idioma, con las voces del propio dispositivo.
+- **Ficha de cada Pokémon**: descripción, datos, habilidades, estadísticas, debilidades, árbol de evolución con sus condiciones, movimientos que aprende, objetos que lleva en estado salvaje, versión variocolor y su grito. Se puede **leer en voz alta** (nombre, categoría y descripción) y escuchar el nombre en cada idioma, con las voces del propio dispositivo.
 - **Objetos**: lo que hace cada uno, a quién hace evolucionar, qué movimiento enseña cada MT y quién lo lleva en estado salvaje.
 - **Habilidades**: incluidas las **exclusivas** (de un solo Pokémon o de una sola línea evolutiva), separando las normales de las ocultas, con el **efecto detallado** (números, excepciones, cambios por generación).
 - **Movimientos**: tipo, clase, potencia, precisión, PP y qué Pokémon los aprenden.

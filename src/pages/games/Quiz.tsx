@@ -87,7 +87,7 @@ export function QuizPage({ mode = 'shape' }: { mode?: 'shape' | 'cry' }) {
   return (
     <Arena title={t(mode === 'cry' ? 'cry.title' : 'quiz.title')} tone={db.pokemon.get(mode === 'cry' ? 441 : 94)} score={[['quiz.streak', streak], ['quiz.best', best]]}>
       {revealed ? (
-        <Reveal key={p.id} p={p} good={state === 'right'} label={state === 'right' ? t('quiz.correct') : t('quiz.itWas')} pinyin={entry?.pinyin}>
+        <Reveal key={p.id} p={p} good={state === 'right'} label={state === 'right' ? t('quiz.correct') : t('quiz.itWas')}>
           <button className="btn primary" onClick={next} ref={focusHere}>{t('quiz.next')}</button>
         </Reveal>
       ) : (

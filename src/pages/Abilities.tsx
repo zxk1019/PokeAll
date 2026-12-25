@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { showcase, toneStyle } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Artwork, Chips, Desc, NameTriple, PokemonChip, Section, SourceLink, Status, Thumb } from '../components/ui';
+import { Artwork, Chips, Desc, PokemonChip, Section, SourceLink, Status, Thumb } from '../components/ui';
 
 export function AbilitiesPage() {
   const { data: db, error } = useDb();
@@ -69,12 +69,11 @@ export function AbilityPage({ id }: { id: number }) {
   const holders = (db.abilityHolders.get(id) ?? []).slice().sort((x, y) => x.p.sp - y.p.sp || x.p.id - y.p.id);
   const normal = holders.filter(h => !h.hidden);
   const hidden = holders.filter(h => h.hidden);
-  const entry = db.search.find(e => e.kind === 'a' && e.id === id);
   const stars = showcase(db, holders.map(h => h.p), 3);
 
   return (
     <div className="toned" style={toneStyle(stars[0])}>
-      <Cover names={a.n} name={n(a.n)} art={<span className="trio">{stars.map(p => <Artwork key={p.id} id={p.id} eager />)}</span>}
+      <Cover name={n(a.n)} art={<span className="trio">{stars.map(p => <Artwork key={p.id} id={p.id} eager />)}</span>}
         crumb={<Link to="/abilities">{t('nav.abilities')}</Link>}
         side={
           <dl className="cover-nums">
@@ -85,7 +84,6 @@ export function AbilityPage({ id }: { id: number }) {
         {a.ex && <div className="tags"><span className="tag">★ {t(`ab.ex.${a.ex}` as Key)}</span></div>}
       </Cover>
       <div className="page">
-      <NameTriple names={a.n} pinyin={entry?.pinyin} />
       <Section title={t('col.description')}>
         <Desc text={a.d} src={a.src} />
         {a.ex && <p className="note gold-note">★ {t(`ab.ex.${a.ex}.long` as Key)}</p>}

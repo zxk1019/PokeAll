@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { defaultPokemon } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Desc, ItemIcon, NameTriple, PokemonChip, Section, Status, TypeBadge } from '../components/ui';
+import { Desc, ItemIcon, PokemonChip, Section, Status, TypeBadge } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
 
 /** Cada categoria de objetos tiene su color */
@@ -80,12 +80,11 @@ export function ItemPage({ id }: { id: number }) {
   const it = db.items.get(id);
   if (!it) return <div className="page narrow center"><p>{t('item.notFound')}</p><Link to="/items" className="btn">{t('nav.items')}</Link></div>;
   const cat = db.meta.itemCats[it.cat];
-  const entry = db.search.find(e => e.kind === 'i' && e.id === id);
   const move = it.tm ? db.moves.get(it.tm) : undefined;
 
   return (
     <div className="toned" style={catTone(it.cat)}>
-      <Cover names={it.n} name={n(it.n)} art={<ItemIcon slug={it.slug} size={300} />}
+      <Cover name={n(it.n)} art={<ItemIcon slug={it.slug} size={300} />}
         crumb={<><Link to="/items">{t('nav.items')}</Link> / <Link to={`/items?cat=${it.cat}`}>{n(cat?.n)}</Link></>}
         side={
           <dl className="cover-nums">
@@ -95,7 +94,6 @@ export function ItemPage({ id }: { id: number }) {
           </dl>
         } />
       <div className="page">
-      <NameTriple names={it.n} pinyin={entry?.pinyin} />
       <Section title={t('col.description')}>
         {/* Las MT no traen texto propio: en el juego enseñan el del movimiento */}
         <Desc text={move ? { ...move.d, ...it.d } : it.d} src={move ? { ...move.src, ...it.src } : it.src} />

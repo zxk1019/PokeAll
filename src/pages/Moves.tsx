@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { showcase, typeSlug } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Artwork, Desc, NameTriple, PokemonChip, Section, Status, Types } from '../components/ui';
+import { Artwork, Desc, PokemonChip, Section, Status, Types } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
 
 const SORTS = ['name', 'power', 'accuracy', 'pp'] as const;
@@ -117,7 +117,6 @@ export function MovePage({ id }: { id: number }) {
   if (!db) return <Status error={error} />;
   const m = db.moves.get(id);
   if (!m) return <div className="page narrow center"><p>{t('mv.notFound')}</p><Link to="/moves" className="btn">{t('nav.moves')}</Link></div>;
-  const entry = db.search.find(e => e.kind === 'm' && e.id === id);
   const tm = m.tm ? db.items.get(m.tm) : undefined;
   // Lo ilustra uno de los que lo aprenden, mejor si es de su mismo tipo
   const all = learners ? [...learners.values()].flat().map(l => l.p) : [];
@@ -126,7 +125,7 @@ export function MovePage({ id }: { id: number }) {
 
   return (
     <div className={`toned t-${typeSlug(m.t)}`}>
-      <Cover names={m.n} name={n(m.n)} tone={`t-${typeSlug(m.t)}`} art={star && <Artwork key={star.id} id={star.id} eager />}
+      <Cover name={n(m.n)} tone={`t-${typeSlug(m.t)}`} art={star && <Artwork key={star.id} id={star.id} eager />}
         crumb={<><Link to="/moves">{t('nav.moves')}</Link> / <Link to={`/moves?type=${m.t}`}>{n(db.meta.types[m.t - 1].n)}</Link></>}
         side={
           <dl className="cover-nums">
@@ -138,7 +137,6 @@ export function MovePage({ id }: { id: number }) {
         <div className="tags"><Types ids={[m.t]} /><MoveClass c={m.c} /></div>
       </Cover>
       <div className="page">
-      <NameTriple names={m.n} pinyin={entry?.pinyin} />
       <Section title={t('col.description')}>
         <Desc text={m.d} src={m.src} />
         <dl className="facts">

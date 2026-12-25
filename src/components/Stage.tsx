@@ -13,7 +13,8 @@ function fit(el: HTMLElement, max: number) {
   const at = (w: number) => { probe.style.setProperty('--w', w + '%'); return probe.offsetWidth; };
   const thin = at(50), wide = at(150), room = el.clientWidth * 0.95;
   probe.remove();
-  const size = Math.min(max, (room / thin) * 100);
+  // La letra china no se estira y es mas alta: a tamaño completo taparia el nombre y las estadisticas
+  const size = Math.min(wide > thin ? max : max * 0.7, (room / thin) * 100);
   const w = wide > thin ? 50 + ((room / size * 100 - thin) / (wide - thin)) * 100 : 100;
   el.style.fontSize = size + 'px';
   el.style.setProperty('--w', Math.max(50, Math.min(150, w)) + '%');
@@ -29,7 +30,7 @@ export function Giant({ text, max, as: Tag = 'div', className = 'fitted', hidden
     window.addEventListener('resize', run);
     return () => window.removeEventListener('resize', run);
   }, [text, max]);
-  return <Tag className={className} ref={el} lang={hidden ? 'en' : undefined} aria-hidden={hidden}><span key={text}>{text}</span></Tag>;
+  return <Tag className={className} ref={el} aria-hidden={hidden}><span key={text}>{text}</span></Tag>;
 }
 
 /** La cabecera es transparente arriba del todo; al bajar se pone el fondo para que se lea */
@@ -55,15 +56,13 @@ interface Props {
 }
 
 export function Stage({ p, shiny, className = '', from, onStep, children }: Props) {
-  const { lang, n } = useI18n();
+  const { n } = useI18n();
   const box = useRef<HTMLElement>(null);
   const swipe = useRef<number | null>(null);
   // El color anterior se queda debajo mientras el nuevo lo va tapando
   const [now, setNow] = useState<{ p: Pokemon; under: Pokemon | null }>({ p, under: null });
   if (now.p !== p) setNow({ p, under: now.p });
 
-  // En chino el nombre va entero en los datos: la ilustracion taparia la letra del medio
-  const giant = lang === 'zh' ? p.n.en ?? n(p.n) : n(p.n);
   useClearHeader();
 
   const move = (e: PointerEvent) => {
@@ -87,7 +86,7 @@ export function Stage({ p, shiny, className = '', from, onStep, children }: Prop
     >
       {now.under && <div className="flood" style={toneStyle(now.under)} />}
       <div className={'flood' + (now.under ? ' new' : '')} key={p.id} />
-      <Giant className="giant" text={giant} max={window.innerHeight * 0.52} hidden />
+      <Giant className="giant" text={n(p.n)} max={window.innerHeight * 0.52} hidden />
       <div className="big" key={`art${p.id}`} style={{ backgroundImage: `url(${thumbUrl(p.id)})` }}>
         <Artwork id={p.id} shiny={shiny} alt={n(p.n)} size={475} eager onLoad={e => { e.currentTarget.parentElement!.style.backgroundImage = 'none'; }} />
       </div>

@@ -44,7 +44,7 @@ function Hero({ db }: { db: Db }) {
     <Stage p={p} from={from} onStep={step} className="home-stage">
       <div className="stage-facts">
         {id === daily && <p className="stage-note">{t('home.daily')}</p>}
-        <p className="second-name" lang="zh-Hans">{p.n.zh}</p>
+        <p className="second-name">{n(p.n)}</p>
         <Types ids={p.t} />
         <Desc text={db.species.get(p.sp)!.d} />
       </div>

@@ -1,11 +1,11 @@
 // Cabeceras a todo color: la de cada pagina (Page), la de cada objeto, movimiento o habilidad (Cover) y la pantalla de los minijuegos (Arena).
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
-import { useDb, type L, type Pokemon } from '../lib/data';
+import { useDb, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { dexNumber, toneStyle } from '../lib/pokemon';
 import { Link } from '../lib/router';
 import { Giant, useClearHeader } from './Stage';
-import { Artwork, NameTriple, Types } from './ui';
+import { Artwork, Types } from './ui';
 
 /** Una pagina con el color del Pokemon que la ilustra. head: lo que va dentro de la cabecera (buscador, filtros) */
 export function Page({ title, mon, back, hint, head, tone, className = '', children }: {
@@ -31,20 +31,18 @@ export function Page({ title, mon, back, hint, head, tone, className = '', child
 }
 
 /** La portada de un objeto, un movimiento o una habilidad: su nombre gigante, su dibujo y sus datos principales */
-export function Cover({ names, name, tone, style, art, crumb, side, children }: {
-  names: L; name: string; tone?: string; style?: CSSProperties; art: ReactNode; crumb: ReactNode; side?: ReactNode; children?: ReactNode;
+export function Cover({ name, tone, style, art, crumb, side, children }: {
+  name: string; tone?: string; style?: CSSProperties; art: ReactNode; crumb: ReactNode; side?: ReactNode; children?: ReactNode;
 }) {
-  const { lang } = useI18n();
   useClearHeader();
   return (
     <section className={'stage cover ' + (tone ?? '')} style={style}>
       <div className="flood" />
-      <Giant className="giant" text={lang === 'zh' ? names.en ?? name : name} max={innerHeight * 0.4} hidden />
+      <Giant className="giant" text={name} max={innerHeight * 0.4} hidden />
       <div className="big">{art}</div>
       <div className="stage-facts">
         <p className="breadcrumb">{crumb}</p>
-        <h1 className="sr-only">{name}</h1>
-        <p className="second-name" lang="zh-Hans">{names.zh}</p>
+        <h1 className="second-name">{name}</h1>
         {children}
       </div>
       {side && <div className="stage-stats">{side}</div>}
@@ -95,20 +93,19 @@ export function Duel({ pair, cls, value, onPick, disabled }: {
 export const focusHere = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 /** El Pokemon secreto cuando ya se sabe cual es: su color inunda la pantalla y sale su nombre detras */
-export function Reveal({ p, label, good, pinyin, children }: { p: Pokemon; label: string; good: boolean; pinyin?: string; children: ReactNode }) {
-  const { n, lang } = useI18n();
+export function Reveal({ p, label, good, children }: { p: Pokemon; label: string; good: boolean; children: ReactNode }) {
+  const { n } = useI18n();
   useEffect(() => { window.scrollTo(0, 0); }, []);
   return (
     <div className="reveal" style={toneStyle(p)}>
       <div className="flood new" />
-      <Giant className="giant" text={lang === 'zh' ? p.n.en ?? n(p.n) : n(p.n)} max={innerHeight * 0.4} hidden />
+      <Giant className="giant" text={n(p.n)} max={innerHeight * 0.4} hidden />
       <div className="reveal-art"><Artwork id={p.id} size={475} alt={n(p.n)} eager /></div>
       <div className="reveal-info">
         <p className={good ? 'verdict good' : 'verdict'} role="status">{label}</p>
         <h2><Link to={`/pokemon/${p.id}`}>{n(p.n)}</Link> <small>{dexNumber(p.sp)}</small></h2>
         <Types ids={p.t} />
         <div className="actions">{children}</div>
-        <NameTriple names={p.n} pinyin={pinyin} />
       </div>
     </div>
   );

@@ -38,7 +38,7 @@ interface Props {
 
 export function SearchBox({ kinds, placeholder, onPick, autoFocus, big, shortcut }: Props) {
   const { data: db } = useDb();
-  const { t, n, lang } = useI18n();
+  const { t, n } = useI18n();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -80,8 +80,6 @@ export function SearchBox({ kinds, placeholder, onPick, autoFocus, big, shortcut
     }
   };
 
-  const others = (e: SearchEntry) => (['zh', 'en', 'es'] as const).filter(l => l !== lang && e.n[l] && e.n[l] !== n(e.n)).map(l => e.n[l]).join(' · ');
-
   return (
     <div className={'searchbox' + (big ? ' big' : '')}>
       <input
@@ -116,7 +114,6 @@ export function SearchBox({ kinds, placeholder, onPick, autoFocus, big, shortcut
               <span className="sugg-icon"><EntryIcon e={e} /></span>
               <span className="sugg-text">
                 <span className="sugg-name">{n(e.n)}</span>
-                <span className="sugg-other">{others(e)}</span>
               </span>
               <span className="sugg-kind">{t(`kind.${e.kind}` as const)}</span>
             </li>

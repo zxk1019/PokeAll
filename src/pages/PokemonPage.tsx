@@ -6,7 +6,7 @@ import { useSpeech } from '../lib/speech';
 import { useTeam } from '../lib/storage';
 import { cryUrl, defensiveChart, dexNumber, formatHeight, formatWeight, multLabel, statColor, toneStyle, total } from '../lib/pokemon';
 import { Stage } from '../components/Stage';
-import { Desc, FavButton, ItemIcon, NameTriple, Section, SpeakButton, speechOf, Status, Thumb, TypeBadge, Types } from '../components/ui';
+import { Desc, FavButton, ItemIcon, Section, SpeakButton, speechOf, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { EvolutionTree } from '../components/Evolution';
 import { Learnset } from '../components/Learnset';
 
@@ -63,7 +63,6 @@ export function PokemonPage({ id }: { id: number }) {
   const p = db.pokemon.get(id);
   if (!p) return <div className="page narrow center"><p>{t('pk.notFound')}</p><Link to="/pokedex" className="btn">{t('nav.pokedex')}</Link></div>;
   const sp = db.species.get(p.sp)!;
-  const entry = db.search.find(e => e.kind === 'p' && e.id === p.id);
   const prev = db.species.get(p.sp - 1);
   const next = db.species.get(p.sp + 1);
 
@@ -84,8 +83,7 @@ export function PokemonPage({ id }: { id: number }) {
       <Stage p={p} shiny={shiny} className="mon-stage" onStep={d => { const to = d > 0 ? next : prev; if (to) navigate(`/pokemon/${to.id}`); }}>
         <div className="stage-facts">
           <span className="poke-num">{dexNumber(p.sp)}</span>
-          <h1 className="sr-only">{n(p.n)}</h1>
-          <p className="second-name" lang="zh-Hans">{p.n.zh}</p>
+          <h1 className="second-name">{n(p.n)}</h1>
           <p className="genus">{n(sp.g)}</p>
           <div className="tags">
             <Types ids={p.t} />
@@ -117,7 +115,6 @@ export function PokemonPage({ id }: { id: number }) {
         </button>
         <Link className="btn" to={`/compare?ids=${p.id}`}>⇄ {t('pk.compare')}</Link>
       </div>
-      <NameTriple names={p.n} pinyin={entry?.pinyin} />
 
       {sp.forms.length > 1 && (
         <Section title={t('pk.forms')}>

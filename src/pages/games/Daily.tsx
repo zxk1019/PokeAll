@@ -87,7 +87,7 @@ export function DailyPage() {
     <>
       <Arena title={t('daily.title')} tone={db.pokemon.get(151)} className={!over && guesses.length ? 'short' : ''} score={[['daily.tries', `${guesses.length}/${MAX_TRIES}`], ['quiz.streak', currentStreak(stats)], ['quiz.best', stats.best]]}>
         {over ? (
-          <Reveal p={secret} good={won} label={won ? t('daily.won', { n: guesses.length }) : t('quiz.itWas')} pinyin={entryOf(secret)?.pinyin}>
+          <Reveal p={secret} good={won} label={won ? t('daily.won', { n: guesses.length }) : t('quiz.itWas')}>
             <button className="btn primary" onClick={share}>{copied ? t('daily.copied') : t('daily.share')}</button>
             <p className="small">{t('daily.comeBack')}</p>
           </Reveal>

@@ -30,7 +30,7 @@ function CopyText({ text, lang }: { text?: string; lang: Lang }) {
 
 export function TranslatorPage() {
   const { data: db, error } = useDb();
-  const { t } = useI18n();
+  const { t, n } = useI18n();
   const [q, setQ] = useQueryParam('q');
   const [kind, setKind] = useQueryParam('kind');
 
@@ -59,7 +59,7 @@ export function TranslatorPage() {
       <ul className="tr-list">
         {results.map(e => (
           <li key={e.kind + e.id}>
-            <Link to={entryPath(e)} className="tr-icon" aria-label={e.n.en}><EntryIcon e={e} size={64} /></Link>
+            <Link to={entryPath(e)} className="tr-icon" aria-label={n(e.n)}><EntryIcon e={e} size={64} /></Link>
             {LANGS.map(l => (
               <div key={l}>
                 <span className="muted small">{t(`lang.${l}` as Key)}</span>

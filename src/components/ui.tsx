@@ -1,7 +1,7 @@
 // Piezas pequeñas que se usan en muchas páginas.
 import { useState, type ReactEventHandler, type ReactNode } from 'react';
 import type { L, Lang, Pokemon, Source, Species, Src } from '../lib/data';
-import { useI18n, LANGS, type Key } from '../lib/i18n';
+import { useI18n, type Key } from '../lib/i18n';
 import { artworkUrl, defaultPokemon, dexNumber, itemSpriteUrl, spriteUrl, thumbUrl, toneStyle, typeSlug } from '../lib/pokemon';
 import { flyTo } from '../lib/fly';
 import { Link } from '../lib/router';
@@ -92,44 +92,6 @@ export function Types({ ids, small, link = true }: { ids: number[]; small?: bool
   return <span className="types">{ids.map(id => <TypeBadge key={id} id={id} small={small} link={link} />)}</span>;
 }
 
-/** El nombre en los 3 idiomas, con botón para copiar. */
-export function NameTriple({ names, pinyin }: { names: L; pinyin?: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState<Lang | null>(null);
-  const speech = useSpeech();
-  const copy = async (lang: Lang, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(lang);
-      setTimeout(() => setCopied(null), 1200);
-    } catch { /* el navegador no deja copiar */ }
-  };
-  return (
-    <>
-    <dl className="name-triple">
-      {LANGS.map(lang => (
-        <div key={lang}>
-          <dt>{t(`lang.${lang}` as const)}</dt>
-          <dd>
-            <span lang={lang === 'zh' ? 'zh-Hans' : lang}>{names[lang] ?? '—'}</span>
-            {lang === 'zh' && pinyin && <span className="pinyin">{pinyin}</span>}
-            {names[lang] && (
-              <button className="copy-btn" onClick={() => copy(lang, names[lang]!)} title={t('tr.copy')} aria-label={`${t('tr.copy')}: ${names[lang]}`}>
-                {copied === lang ? '✓' : '⧉'}
-              </button>
-            )}
-            {canSpeak && names[lang] && (
-              <button className="copy-btn" onClick={() => speech.say([{ text: names[lang]!, lang }])} title={t('speak.listen')} aria-label={`${t('speak.listen')}: ${names[lang]}`}>🔊</button>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
-    <NoVoice lang={speech.missing} />
-    </>
-  );
-}
-
 function NoVoice({ lang }: { lang: Lang | null }) {
   const { t } = useI18n();
   return lang && <p className="fallback-note" role="status">{t('speak.missing', { lang: t(`lang.${lang}` as const) })}</p>;
@@ -197,7 +159,7 @@ export function CopyNamesButton({ list }: { list: Pokemon[] }) {
       setTimeout(() => setCopied(false), 1500);
     } catch { /* sin portapapeles */ }
   };
-  return <button className="btn" onClick={copy} title={t('names.copyHint')}>文 {copied ? t('tr.copied') : t('names.copy')}</button>;
+  return <button className="btn" onClick={copy} title={t('names.copyHint')}>⧉ {copied ? t('tr.copied') : t('names.copy')}</button>;
 }
 
 /** Enlace a la web de un texto; las wikis CC BY-NC-SA piden citar también la licencia, así que va al lado. */
@@ -242,7 +204,7 @@ export function Section({ title, children, id, aside }: { title: ReactNode; chil
 }
 
 export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: boolean }) {
-  const { n, lang } = useI18n();
+  const { n } = useI18n();
   const { data: db } = useDb();
   const { isFav } = useFavorites();
   return (
@@ -254,7 +216,6 @@ export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: bool
         {showFav && isFav(p.id) && <span aria-hidden>★</span>}
       </span>
       <strong>{n(p.n)}</strong>
-      <span lang={lang === 'zh' ? 'en' : 'zh-Hans'}>{lang === 'zh' ? p.n.en : p.n.zh}</span>
     </Link>
   );
 }

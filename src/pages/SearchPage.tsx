@@ -8,13 +8,12 @@ import { EntryIcon, entryPath, SearchBox } from '../components/SearchBox';
 
 export function SearchPage() {
   const { data: db, error } = useDb();
-  const { t, n, lang } = useI18n();
+  const { t, n } = useI18n();
   const { query } = useLocation();
   const q = query.get('q') ?? '';
   if (!db) return <Status error={error} />;
 
   const results = search(db.search, q, { limit: 300 });
-  const others = (l: Partial<Record<string, string>>) => (['zh', 'en', 'es'] as const).filter(x => x !== lang && l[x]).map(x => l[x]).join(' · ');
 
   return (
     <Page title={t('search.title', { q })} mon={results.find(e => e.kind === 'p')?.id ?? 201} hint={t('search.hint')} head={<SearchBox big />}>
@@ -31,7 +30,6 @@ export function SearchPage() {
                     <EntryIcon e={e} />
                     <span className="row-main">
                       <span className="row-title">{n(e.n)}</span>
-                      <span className="row-sub">{others(e.n)}</span>
                     </span>
                   </Link>
                 </li>

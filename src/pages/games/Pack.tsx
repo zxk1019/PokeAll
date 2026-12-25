@@ -37,7 +37,7 @@ function Card({ p, i }: { p: Pokemon; i: number }) {
         <span className="foil" />
         <span className="card-top"><strong>{n(p.n)}</strong>{dexNumber(p.sp)}</span>
         <Artwork id={p.id} eager />
-        <span className="card-foot"><span lang="zh-Hans">{p.n.zh}</span><Types ids={p.t} small link={false} /></span>
+        <span className="card-foot"><Types ids={p.t} small link={false} /></span>
         <span className="glare" />
       </span>
     </Link>
