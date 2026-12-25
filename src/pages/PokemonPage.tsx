@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDb, useLearnsets, type Db, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link } from '../lib/router';
+import { useSpeech } from '../lib/speech';
 import { useTeam } from '../lib/storage';
 import { cryUrl, defensiveChart, dexNumber, formatHeight, formatWeight, multLabel, statColor, total } from '../lib/pokemon';
-import { Artwork, Desc, FavButton, ItemIcon, NameTriple, Section, Sprite, Status, TypeBadge, Types } from '../components/ui';
+import { Artwork, Desc, FavButton, ItemIcon, NameTriple, Section, SpeakButton, speechOf, Sprite, Status, TypeBadge, Types } from '../components/ui';
 import { EvolutionTree } from '../components/Evolution';
 import { Learnset } from '../components/Learnset';
 
@@ -49,9 +50,11 @@ export function Weaknesses({ db, types }: { db: Db; types: number[] }) {
 export function PokemonPage({ id }: { id: number }) {
   const { data: db, error } = useDb();
   const { data: learnsets } = useLearnsets();
-  const { t, n, lang } = useI18n();
+  const { t, n, nl, lang } = useI18n();
+  const speech = useSpeech();
   const [shiny, setShiny] = useState(false);
   const team = useTeam();
+  useEffect(() => speech.stop, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!db) return <Status error={error} />;
   const p = db.pokemon.get(id);
@@ -103,6 +106,7 @@ export function PokemonPage({ id }: { id: number }) {
           <div className="actions">
             <FavButton id={p.id} />
             <button className="btn" onClick={playCry}>🔊 {t('pk.cry')}</button>
+            <SpeakButton speech={speech} onSay={() => speech.say(speechOf(p, sp, nl))} />
             <button className="btn" disabled={team.has(p.id) || team.isFull} onClick={() => team.add(p.id)}>
               ⬡ {team.has(p.id) ? t('pk.inTeam') : team.isFull ? t('pk.teamFull') : t('pk.addTeam')}
             </button>

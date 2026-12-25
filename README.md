@@ -6,8 +6,8 @@ Web de información Pokémon en chino (simplificado), inglés y español. Se pue
 
 ## Qué tiene
 
-- **Pokédex**: las 1025 especies y sus formas (Mega, Gigamax, regionales…), con filtros por generación, tipo y categoría y orden por estadísticas.
-- **Ficha de cada Pokémon**: nombres en los 3 idiomas (con pinyin), descripción, datos, habilidades, estadísticas, debilidades, árbol de evolución con sus condiciones, movimientos que aprende, objetos que lleva en estado salvaje, versión variocolor y su grito.
+- **Pokédex**: las 1025 especies y sus formas (Mega, Gigamax, regionales…), con filtros por generación, tipo y categoría y orden por estadísticas. La **búsqueda avanzada** filtra también por habilidad, por movimientos que aprende (hasta 4 a la vez) y por el mínimo de cada estadística.
+- **Ficha de cada Pokémon**: nombres en los 3 idiomas (con pinyin), descripción, datos, habilidades, estadísticas, debilidades, árbol de evolución con sus condiciones, movimientos que aprende, objetos que lleva en estado salvaje, versión variocolor y su grito. Se puede **leer en voz alta** (nombre, categoría y descripción) y escuchar el nombre en cada idioma, con las voces del propio dispositivo.
 - **Objetos**: lo que hace cada uno, a quién hace evolucionar, qué movimiento enseña cada MT y quién lo lleva en estado salvaje.
 - **Habilidades**: incluidas las **exclusivas** (de un solo Pokémon o de una sola línea evolutiva), separando las normales de las ocultas, con el **efecto detallado** (números, excepciones, cambios por generación).
 - **Movimientos**: tipo, clase, potencia, precisión, PP y qué Pokémon los aprenden.
@@ -17,8 +17,12 @@ Web de información Pokémon en chino (simplificado), inglés y español. Se pue
 - **Comparar**: hasta 4 Pokémon lado a lado.
 - **Equipo**: 6 Pokémon con su cobertura defensiva y ofensiva; se puede compartir con un enlace. A cada uno se le puede poner nivel, habilidad, objeto, teratipo, naturaleza, EV y movimientos, y copiar el equipo en el formato de texto de Pokémon Showdown.
 - **Calculadora de daño**: el daño de los movimientos de un Pokémon contra otro (y al revés), con tiempo, campo, pantallas, cambios de estadísticas, estados y teracristalización. Los cálculos los hace [@smogon/calc](https://github.com/smogon/damage-calc) (MIT), la calculadora de Pokémon Showdown, con las reglas de la 9.ª generación. Se carga al abrir la calculadora o la configuración del equipo, y se guarda de fondo para que también vaya sin internet. Las formas que Showdown no tiene (tótems, Pikachu y Eevee compañero, algunas megas nuevas) no se pueden calcular.
+- **Escáner**: haces una foto (o eliges una) y te dice qué Pokémon es, sin enviarla a ningún sitio. Ver [cómo funciona](#el-escáner).
+- **Tabla de velocidades**: la velocidad final de cada Pokémon y, si eliges el tuyo, a cuáles gana (con objeto, naturaleza, cambios de estadísticas, Viento Afín o parálisis).
+- **Probabilidad de captura**: qué Ball conviene según la vida, el estado, el nivel y la situación, con la fórmula de Escarlata y Púrpura.
+- **Comparador de tamaño**: hasta 5 Pokémon a escala al lado de una persona de tu altura.
 - **Copiar nombres**: en Equipo y Favoritos, un botón copia una tabla con los nombres en chino, pinyin, inglés y español para pegarla en Excel.
-- **Minijuegos**: «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos» y «Pokémon secreto» (uno al día, el mismo para todos, con pistas).
+- **Minijuegos**: «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos» «Pokémon secreto» (uno al día, el mismo para todos, con pistas), «Cuadrícula del día» (3×3 casillas con dos condiciones cada una) y «Tu top 10» (eliges entre dos hasta tener tus favoritos y guardas la imagen).
 - **Favoritos**, modo claro/oscuro y buscador global.
 
 El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu` o `pkq`), por número (`#25`) y con erratas leves (`charmandr`).
@@ -85,6 +89,15 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | Guardado | `localStorage` | Favoritos, equipo, idioma, tema y récords y rachas de los minijuegos. |
 | Publicación | GitHub Actions + GitHub Pages | Cada push a `main` compila y publica la web sola. |
 
+### El escáner
+
+Todo pasa en el navegador: la foto no se envía a ningún servidor.
+
+1. [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256) (Google, licencia Apache 2.0), un modelo de visión de 58 MB, resume la foto en 768 números. Lo ejecuta [onnxruntime-web](https://onnxruntime.ai) (MIT).
+2. Un clasificador propio (`public/scan/heads.bin`, 0,8 MB) compara esos números con los de cada especie. Está entrenado con ilustraciones, renders 3D, cartas y los nombres en inglés; el proceso está en [`scripts/scan/`](scripts/scan/README.md).
+
+Son unos 74 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Reconoce la especie, no la forma (un Raichu de Alola sale como Raichu).
+
 ### ¿Y si me piden un backend de verdad?
 
 La web no lo necesita, pero si en clase piden servidor y base de datos, lo más lógico es añadirlo solo para lo que cambia por usuario: **cuentas, favoritos y equipos guardados en la nube**. Opciones:
@@ -119,12 +132,14 @@ src/lib/            datos, buscador, idiomas, router, guardado
 src/components/     piezas reutilizables (cabecera, buscador, evolución…)
 src/pages/          una página por sección
 src/pages/games/    los minijuegos (uno por archivo, y la lista en Games.tsx)
+scripts/scan/       cómo se entrena el escáner
+public/scan/        modelo del escáner (58 MB, solo se descarga al usarlo)
 ```
 
 ## Ideas para más adelante
 
 - Dónde capturar cada Pokémon en cada juego (PokeAPI tiene `encounters.csv`, pero son muchos datos y cambian por juego).
-- Calculadora de daño.
+- Reglas de Pokémon Champions en la calculadora de daño.
 - Más idiomas (los CSV ya traen japonés, coreano, francés, alemán e italiano).
 
 ## Aviso

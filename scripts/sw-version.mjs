@@ -15,7 +15,7 @@ for (const file of files) hash.update(relative(DIST, file).replaceAll('\\', '/')
 const version = hash.digest('hex').slice(0, 12);
 
 // Los nombres de los JS y CSS cambian en cada build: el service worker necesita la lista para guardarlos
-const assets = files.map(f => './' + relative(DIST, f).replaceAll('\\', '/')).filter(f => f.startsWith('./assets/'));
+const assets = files.map(f => './' + relative(DIST, f).replaceAll('\\', '/')).filter(f => f.startsWith('./assets/') && !f.endsWith('.wasm')); // el motor del escaner (15 MB) solo se baja al usarlo
 
 const code = await readFile(sw, 'utf8');
 for (const mark of ['__BUILD_VERSION__', '/* __BUILD_ASSETS__ */']) if (!code.includes(mark)) throw new Error(`dist/sw.js no tiene ${mark}`);

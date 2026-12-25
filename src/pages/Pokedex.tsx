@@ -1,12 +1,14 @@
-import { useMemo } from 'react';
-import { useDb, type Pokemon } from '../lib/data';
+import { useEffect, useMemo, useState } from 'react';
+import { loadJson, useDb, type Learnsets, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { useFavorites } from '../lib/storage';
-import { total, typeSlug } from '../lib/pokemon';
+import { defaultPokemon, total, typeSlug } from '../lib/pokemon';
 import { Chips, PokemonCard, Status } from '../components/ui';
+import { SearchBox } from '../components/SearchBox';
 
+const MAX_MOVES = 4;
 const SORTS = ['num', 'name', 'total', '0', '1', '2', '3', '4', '5'];
 
 export function Pokedex() {
@@ -21,6 +23,21 @@ export function Pokedex() {
   const [onlyFavs, setOnlyFavs] = useQueryParam('favs');
   const [cat, setCat] = useQueryParam('cat');
 
+  // Busqueda avanzada: habilidad, movimientos que aprende (todos) y minimo de cada estadistica (la 7.a es el total)
+  const [ability, setAbility] = useQueryParam('ability');
+  const [movesParam, setMoves] = useQueryParam('moves');
+  const [minParam, setMin] = useQueryParam('min');
+  const moves = movesParam ? movesParam.split(',').map(Number) : [];
+  const mins = minParam.split(',').map(Number);
+  const advanced = !!(ability || movesParam || minParam);
+  const [openAdv, setOpenAdv] = useState(advanced);
+  // La lista de movimientos de cada Pokemon pesa bastante: solo se descarga si se filtra por ellos
+  const [learnsets, setLearnsets] = useState<Learnsets | null>(null);
+  const [learnError, setLearnError] = useState<string | null>(null);
+  useEffect(() => {
+    if (movesParam) loadJson<Learnsets>('learnsets').then(setLearnsets, e => setLearnError(String(e?.message ?? e)));
+  }, [movesParam]);
+
   const types = typeParam ? typeParam.split(',').map(Number) : [];
 
   const list = useMemo(() => {
@@ -33,6 +50,12 @@ export function Pokedex() {
       if (gen && p.gen !== Number(gen)) return false;
       if (types.length && !types.every(tid => p.t.includes(tid))) return false;
       if (onlyFavs && !favs.includes(p.id)) return false;
+      if (ability && !p.ab.some(([a]) => a === Number(ability))) return false;
+      if (mins.some((v, i) => v && (i === 6 ? total(p) : p.s[i]) < v)) return false;
+      if (moves.length) {
+        const learns = (learnsets?.[p.id] ?? learnsets?.[defaultPokemon(db, p.sp)!.id])?.m;
+        if (!learns || !moves.every(id => learns.some(l => l[0] === id))) return false;
+      }
       if (cat) {
         const s = db.species.get(p.sp)!;
         if (cat === 'leg' && !s.leg) return false;
@@ -52,7 +75,7 @@ export function Pokedex() {
     const sorter = cmp[sort] ?? (Number.isInteger(statIdx) ? (a: Pokemon, b: Pokemon) => b.s[statIdx] - a.s[statIdx] || a.sp - b.sp : cmp.num);
     return out.sort(sorter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db, q, gen, typeParam, sort, forms, onlyFavs, cat, favs.join(','), lang]);
+  }, [db, q, gen, typeParam, sort, forms, onlyFavs, cat, favs.join(','), lang, ability, movesParam, minParam, learnsets]);
 
   if (!db) return <Status error={error} />;
 
@@ -61,7 +84,11 @@ export function Pokedex() {
     if (next.length > 2) next = next.slice(-2);
     setTypes(next.join(','));
   };
-  const hasFilters = q || gen || typeParam || forms || onlyFavs || cat;
+  const hasFilters = q || gen || typeParam || forms || onlyFavs || cat || advanced;
+  const setStat = (i: number, v: string) => {
+    const next = Array.from({ length: 7 }, (_, j) => (j === i ? Number(v) || 0 : mins[j] || 0));
+    setMin(next.some(Boolean) ? next.join(',') : '');
+  };
 
   return (
     <div className="page">
@@ -106,6 +133,38 @@ export function Pokedex() {
           />
         </div>
 
+        <details className="advanced" open={openAdv} onToggle={e => setOpenAdv(e.currentTarget.open)}>
+          <summary>{t('adv.title')}</summary>
+          <div className="filter-row">
+            <span className="filter-label">{t('kind.a')}</span>
+            <div className="adv-pick">
+              {ability
+                ? <button className="chip active" onClick={() => setAbility('')} aria-label={`${t('cmp.remove')}: ${n(db.abilities.get(Number(ability))?.n)}`}>{n(db.abilities.get(Number(ability))?.n)} ✕</button>
+                : <SearchBox kinds={['a']} placeholder={t('adv.ability')} onPick={e => setAbility(String(e.id))} />}
+            </div>
+          </div>
+          <div className="filter-row">
+            <span className="filter-label">{t('adv.learns')}</span>
+            <div className="adv-pick">
+              {moves.map(id => (
+                <button key={id} className="chip active" onClick={() => setMoves(moves.filter(x => x !== id).join(','))} aria-label={`${t('cmp.remove')}: ${n(db.moves.get(id)?.n)}`}>{n(db.moves.get(id)?.n)} ✕</button>
+              ))}
+              {moves.length < MAX_MOVES && <SearchBox kinds={['m']} placeholder={t('adv.move')} onPick={e => { if (!moves.includes(e.id)) setMoves([...moves, e.id].join(',')); }} />}
+              {moves.length > 0 && <span className="muted small">{t('mv.learnersNote')}</span>}
+            </div>
+          </div>
+          <div className="filter-row">
+            <span className="filter-label">{t('adv.min')}</span>
+            <div className="adv-stats">
+              {[0, 1, 2, 3, 4, 5, 6].map(i => (
+                <label key={i}>{i === 6 ? t('pk.total') : t(`stat.${i}` as Key)}
+                  <input type="number" className="input" min={0} max={i === 6 ? 1125 : 255} value={mins[i] || ''} placeholder="0" onChange={e => setStat(i, e.target.value)} />
+                </label>
+              ))}
+            </div>
+          </div>
+        </details>
+
         <div className="filter-row wrap">
           <label className="select-label">
             {t('dex.sort')}{' '}
@@ -121,12 +180,14 @@ export function Pokedex() {
         </div>
       </div>
 
+      {movesParam && !learnsets ? <Status error={learnError} /> : <>
       <p className="muted count">{t('dex.count', { n: list.length })}</p>
       {list.length === 0 ? <p className="empty">{t('dex.empty')}</p> : (
         <div className="poke-grid">
           {list.map(p => <PokemonCard key={p.id} p={p} showFav />)}
         </div>
       )}
+      </>}
     </div>
   );
 }

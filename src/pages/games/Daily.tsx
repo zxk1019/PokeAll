@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useDb, type Pokemon } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Link } from '../../lib/router';
+import { currentStreak, dayKey, finishDay, hash, NO_STATS, type Stats } from '../../lib/daily';
 import { matchesName, search } from '../../lib/search';
 import { useStored } from '../../lib/storage';
 import { dexNumber, formatHeight, formatWeight, total } from '../../lib/pokemon';
@@ -10,26 +11,7 @@ import { dailySpecies } from '../Home';
 
 const MAX_TRIES = 8;
 
-/** Fecha de hoy (hora del navegador) como "2026-11-13" */
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-/** Fecha de ayer, para saber si la racha sigue */
-const yesterday = () => {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-/** Número fijo para cada fecha (FNV-1a): así todo el mundo tiene el mismo Pokémon ese día */
-const hash = (s: string) => {
-  let h = 0x811c9dc5;
-  for (const c of 'pokeall:' + s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
-  return h >>> 0;
-};
-
 type Saved = { date: string; guesses: number[]; gaveUp?: boolean };
-type Stats = { played: number; won: number; streak: number; best: number; last: string };
 
 /** Pista de un número: igual, o si el secreto tiene más (↑) o menos (↓) */
 function Num({ guess, secret, label }: { guess: number; secret: number; label: string }) {
@@ -40,9 +22,9 @@ function Num({ guess, secret, label }: { guess: number; secret: number; label: s
 export function DailyPage() {
   const { data: db, error } = useDb();
   const { t, n } = useI18n();
-  const date = today();
+  const date = dayKey();
   const [saved, setSaved] = useStored<Saved>('daily', { date, guesses: [] });
-  const [stats, setStats] = useStored<Stats>('daily-stats', { played: 0, won: 0, streak: 0, best: 0, last: '' });
+  const [stats, setStats] = useStored<Stats>('daily-stats', NO_STATS);
   const [answer, setAnswer] = useState('');
   const [wrong, setWrong] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -69,9 +51,7 @@ export function DailyPage() {
 
   const finish = (guessIds: number[], isWin: boolean, gaveUp = false) => {
     setSaved({ date, guesses: guessIds, gaveUp });
-    if (stats.last === date) return;
-    const streak = isWin ? (stats.last === yesterday() ? stats.streak + 1 : 1) : 0;
-    setStats({ played: stats.played + 1, won: stats.won + (isWin ? 1 : 0), streak, best: Math.max(stats.best, streak), last: date });
+    setStats(finishDay(stats, isWin));
   };
   const guess = (p: Pokemon) => {
     if (over || state.guesses.includes(p.id)) return;
@@ -112,7 +92,7 @@ export function DailyPage() {
       <div className="card quiz">
         <div className="quiz-score">
           <span>{t('daily.tries')}: <strong>{guesses.length}/{MAX_TRIES}</strong></span>
-          <span>{t('quiz.streak')}: <strong>{stats.last === date || stats.last === yesterday() ? stats.streak : 0}</strong> · {t('quiz.best')}: <strong>{stats.best}</strong></span>
+          <span>{t('quiz.streak')}: <strong>{currentStreak(stats)}</strong> · {t('quiz.best')}: <strong>{stats.best}</strong></span>
         </div>
 
         {over ? (

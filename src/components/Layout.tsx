@@ -14,14 +14,13 @@ export const NAV: { path: string; key: Key; icon?: string }[] = [
   { path: '/types', key: 'nav.types', icon: '◈' },
   { path: '/natures', key: 'nav.natures', icon: '♥' },
   { path: '/translator', key: 'nav.translator', icon: '文' },
-  { path: '/compare', key: 'nav.compare', icon: '⇄' },
   { path: '/team', key: 'nav.team', icon: '⬡' },
-  { path: '/calc', key: 'nav.calc', icon: '⚔' },
+  { path: '/tools', key: 'nav.tools', icon: '🔧' },
   { path: '/games', key: 'nav.games', icon: '🎮' },
   { path: '/favorites', key: 'nav.favorites', icon: '★' },
 ];
 
-const SECTION_OF: Record<string, string> = { pokemon: '/pokedex', item: '/items', ability: '/abilities', move: '/moves', quiz: '/games', cry: '/games', 'higher-lower': '/games', 'type-quiz': '/games', daily: '/games' };
+const SECTION_OF: Record<string, string> = { pokemon: '/pokedex', item: '/items', ability: '/abilities', move: '/moves', quiz: '/games', cry: '/games', 'higher-lower': '/games', 'type-quiz': '/games', daily: '/games', grid: '/games', top10: '/games', calc: '/tools', compare: '/tools', speed: '/tools', catch: '/tools', size: '/tools', scan: '/tools' };
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();

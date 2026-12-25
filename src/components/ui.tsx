@@ -1,9 +1,10 @@
 // Piezas pequeñas que se usan en muchas páginas.
 import { useState, type ReactNode } from 'react';
-import type { L, Lang, Pokemon, Source, Src } from '../lib/data';
-import { useI18n, LANGS } from '../lib/i18n';
+import type { L, Lang, Pokemon, Source, Species, Src } from '../lib/data';
+import { useI18n, LANGS, type Key } from '../lib/i18n';
 import { artworkUrl, defaultPokemon, dexNumber, itemSpriteUrl, spriteUrl, typeSlug } from '../lib/pokemon';
 import { Link } from '../lib/router';
+import { canSpeak, useSpeech, type Speech } from '../lib/speech';
 import { useFavorites } from '../lib/storage';
 import { useDb } from '../lib/data';
 
@@ -86,6 +87,7 @@ export function Types({ ids, small, link = true }: { ids: number[]; small?: bool
 export function NameTriple({ names, pinyin }: { names: L; pinyin?: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState<Lang | null>(null);
+  const speech = useSpeech();
   const copy = async (lang: Lang, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -94,6 +96,7 @@ export function NameTriple({ names, pinyin }: { names: L; pinyin?: string }) {
     } catch { /* el navegador no deja copiar */ }
   };
   return (
+    <>
     <dl className="name-triple">
       {LANGS.map(lang => (
         <div key={lang}>
@@ -106,10 +109,51 @@ export function NameTriple({ names, pinyin }: { names: L; pinyin?: string }) {
                 {copied === lang ? '✓' : '⧉'}
               </button>
             )}
+            {canSpeak && names[lang] && (
+              <button className="copy-btn" onClick={() => speech.say([{ text: names[lang]!, lang }])} title={t('speak.listen')} aria-label={`${t('speak.listen')}: ${names[lang]}`}>🔊</button>
+            )}
           </dd>
         </div>
       ))}
     </dl>
+    <NoVoice lang={speech.missing} />
+    </>
+  );
+}
+
+function NoVoice({ lang }: { lang: Lang | null }) {
+  const { t } = useI18n();
+  return lang && <p className="fallback-note" role="status">{t('speak.missing', { lang: t(`lang.${lang}` as const) })}</p>;
+}
+
+/** Lo que dice la Pokedex de un Pokemon: nombre, categoria y descripcion, cada texto en el idioma en que esta */
+export const speechOf = (p: Pokemon, sp: Species, nl: (l: L | undefined) => { text: string; lang: Lang | null }): Speech[] =>
+  [p.n, sp.g, sp.d].map(nl).flatMap(r => (r.lang ? [{ text: r.text, lang: r.lang }] : []));
+
+export function SpeakButton({ speech, onSay }: { speech: ReturnType<typeof useSpeech>; onSay: () => void }) {
+  const { t } = useI18n();
+  if (!canSpeak) return null;
+  return (
+    <>
+      <button className={'btn' + (speech.speaking ? ' active' : '')} onClick={speech.speaking ? speech.stop : onSay}>🗣 {t(speech.speaking ? 'speak.stop' : 'speak.read')}</button>
+      <NoVoice lang={speech.missing} />
+    </>
+  );
+}
+
+/** Tarjetas con enlaces (minijuegos y herramientas) */
+export function LinkCards({ list }: { list: { path: string; title: Key; desc: Key; icon: string }[] }) {
+  const { t } = useI18n();
+  return (
+    <div className="section-grid">
+      {list.map(g => (
+        <Link key={g.path} to={g.path} className="card section-card">
+          <span className="section-icon" aria-hidden>{g.icon}</span>
+          <strong>{t(g.title)}</strong>
+          <span className="muted small">{t(g.desc)}</span>
+        </Link>
+      ))}
+    </div>
   );
 }
 

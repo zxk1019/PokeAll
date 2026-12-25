@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@smogon/calc": "0.12.0",
+    "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

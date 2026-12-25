@@ -571,3 +571,72 @@ label.check { display: inline-flex; flex-direction: row; align-items: center; ga
   .calc-row { grid-template-columns: 1fr auto; }
   .calc-bar { grid-column: 1 / -1; }
 }
+
+/* Busqueda avanzada de la Pokedex */
+.advanced summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; color: var(--link); }
+.advanced .filter-row { margin-top: 12px; }
+.adv-pick { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.adv-pick .searchbox { flex: 1 1 220px; max-width: 360px; }
+.adv-stats { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.adv-stats label { font-size: 0.8rem; color: var(--muted); }
+.adv-stats .input { padding: 6px 8px; color: var(--text); }
+@media (max-width: 640px) { .adv-pick, .adv-stats { width: 100%; } }
+
+/* Tabla de velocidades */
+.speed-mine { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.speed-mon { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+.speed-table td { padding: 3px 10px; }
+.speed-table .faster, .speed-legend .faster { background: var(--f2); color: var(--f2-text); }
+.speed-table .tie, .speed-legend .tie { background: var(--gold-soft); color: var(--gold); }
+.speed-table .slower, .speed-legend .slower { background: var(--f05); color: var(--f05-text); }
+.speed-legend span { padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+.calc-opts input[type="number"] { font: inherit; font-size: 0.95rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; width: 90px; }
+
+/* Probabilidad de captura */
+.center-art { text-align: center; }
+.catch-hp { display: block; font-size: 0.9rem; }
+.catch-hp input, .scan-zoom input { display: block; width: 100%; accent-color: var(--accent); }
+.catch-checks { display: grid; gap: 6px; }
+.catch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.catch-list li { display: grid; grid-template-columns: 4.2em 1fr; gap: 10px; align-items: start; }
+.catch-pct { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.catch-info { display: grid; gap: 4px; min-width: 0; }
+
+/* Comparador de tamaño */
+.size-stage { display: block; width: 100%; height: min(60vh, 440px); border-bottom: 2px solid var(--border); }
+.size-me { fill: var(--muted); }
+.size-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.size-card { position: relative; padding: 10px 12px; display: grid; gap: 2px; }
+.size-card a { display: flex; align-items: center; gap: 6px; color: var(--text); padding-right: 24px; }
+
+/* Escaner */
+.scan-view { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; margin: 0 auto; border-radius: 12px; background: var(--surface-2); touch-action: none; }
+canvas.scan-view { cursor: grab; }
+.scan-zoom { display: block; max-width: 420px; margin: 8px auto 0; font-size: 0.85rem; color: var(--muted); }
+.scan .actions { justify-content: center; align-items: center; }
+.scan label.btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scan-result { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.scan-result .artwork { width: 180px; }
+.scan-others { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Cuadricula del dia */
+.grid-game { display: grid; grid-template-columns: minmax(64px, 0.8fr) repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px auto; max-width: 560px; }
+.grid-head { display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 0.8rem; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.grid-cell { aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 1.4rem; cursor: pointer; padding: 4px; overflow: hidden; }
+.grid-cell span { font-size: 0.78rem; font-weight: 700; line-height: 1.15; text-align: center; }
+.grid-cell small { font-size: 0.7rem; color: var(--muted); }
+.grid-cell .sprite { width: 60%; height: auto; min-height: 0; }
+.grid-cell:hover:not(:disabled), .grid-cell.active { border-color: var(--accent); }
+.grid-cell.active { background: var(--accent-soft); }
+.grid-cell.hit { border-color: var(--good); cursor: default; }
+a.grid-cell { cursor: pointer; }
+.grid-cell.missed { opacity: 0.65; border-style: dashed; }
+.grid-answer { max-width: 420px; margin: 0 auto; }
+.grid-answer .searchbox { text-align: left; }
+
+/* Top 10 */
+.top-list { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
+.top-list li { grid-column: span 3; min-width: 0; }
+.top-list li:nth-child(-n + 3) { grid-column: span 4; }
+.top-list a { position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px 6px; height: 100%; color: var(--text); text-align: center; }
+.top-pos { position: absolute; top: 6px; left: 10px; font-weight: 800; font-size: 1.2rem; color: var(--gold); }

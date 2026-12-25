@@ -10,7 +10,7 @@ const MAX_TOTAL = 510;
 
 /** Casilla de numero que se puede borrar y reescribir: el limite se aplica a lo guardado, y al salir se ve ese valor.
  *  Vacia cuenta como 0 si el 0 vale; si no, se queda el valor anterior. */
-function NumberInput({ value, min, max, step, onChange }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
+export function NumberInput({ value, min, max, step, onChange }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input type="number" min={min} max={max} step={step} value={draft ?? value} onBlur={() => setDraft(null)}

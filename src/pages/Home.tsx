@@ -34,6 +34,7 @@ export function Home() {
         </p>
         <SearchBox big />
         <p className="muted small">{t('search.hint')}</p>
+        <Link to="/scan" className="btn">📷 {t('scan.title')}</Link>
       </section>
 
       <div className="home-grid">

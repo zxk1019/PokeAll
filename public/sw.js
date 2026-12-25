@@ -7,6 +7,9 @@ const ASSETS = [/* __BUILD_ASSETS__ */];
 const CORE = `tridex-core-${VERSION}`;
 const IMAGES = 'tridex-images';
 const MAX_IMAGES = 2500;
+// El escaner pesa unos 74 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
+// Si cambia algun archivo de scan/, hay que cambiarle el nombre.
+const SCAN = 'pokeall-scan';
 
 const DATA = ['meta', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search']
   .map(name => `./data/${name}.json`);
@@ -56,6 +59,18 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  if (/\/scan\/|\.wasm$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(SCAN);
+      const hit = await cache.match(req, { ignoreVary: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    })());
+    return;
+  }
 
   // Páginas: primero red (para tener la última versión), si no hay internet la de la caché
   if (req.mode === 'navigate') {
