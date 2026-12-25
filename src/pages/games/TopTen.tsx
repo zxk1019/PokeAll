@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { useDb, type Db, type Pokemon } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Link } from '../../lib/router';
-import { artworkUrl, randomInt } from '../../lib/pokemon';
+import { artworkUrl, randomInt, toneStyle } from '../../lib/pokemon';
 import { replay, type Step } from '../../lib/ranking';
 import { useStored } from '../../lib/storage';
-import { Artwork, Status, Types } from '../../components/ui';
+import { Arena, Duel, Page } from '../../components/Hero';
+import { Artwork, Status, Thumb } from '../../components/ui';
 
 type Saved = { ids: number[]; steps: Step[] };
 
@@ -74,8 +75,6 @@ export function TopTenPage() {
 
   if (!db) return <Status error={error} />;
 
-  const title = <><p className="breadcrumb"><Link to="/games">{t('nav.games')}</Link></p><h1>{t('top.title')}</h1></>;
-
   if (!saved || !game) {
     const final = isFinal(db);
     const ids = db.pokemonList.filter(p => p.def && (!gen || p.gen === Number(gen)) && (!type || p.t.includes(Number(type))) && (!onlyFinal || final(p))).map(p => p.id);
@@ -85,10 +84,8 @@ export function TopTenPage() {
       setSaved({ ids: a, steps: [] });
     };
     return (
-      <div className="page narrow">
-        {title}
-        <p className="muted">{t('top.intro')}</p>
-        <div className="card section">
+      <Page title={t('top.title')} mon={700} back="/games" hint={t('top.intro')} head={
+        <div className="top-setup">
           <div className="calc-opts">
             <label>{t('dex.gen')}
               <select value={gen} onChange={e => setGen(e.target.value)}>
@@ -107,7 +104,7 @@ export function TopTenPage() {
           {ids.length < 2 ? <p className="muted">{t('dex.empty')}</p> : <p>{t('top.size', { n: ids.length, k: replay(ids, []).left })}</p>}
           <button className="btn primary" onClick={start} disabled={ids.length < 2}>{t('top.start')}</button>
         </div>
-      </div>
+      } />
     );
   }
 
@@ -119,27 +116,20 @@ export function TopTenPage() {
     const pair = game.next.map(id => db.pokemon.get(id)!);
     const [a, b] = pair;
     return (
-      <div className="page narrow">
-        {title}
-        <div className="card quiz">
-          <div className="quiz-score"><span>{t('top.done', { n: saved.steps.length })}</span><span>{t('top.left', { n: game.left })}</span></div>
+      <Arena title={t('top.title')} className="duel-arena">
+        <Duel pair={pair} onPick={i => step([pair[i].id, pair[1 - i].id])} />
+        <div className="duel-ask">
+          <p>{t('top.question')}</p>
           <div className="calc-bar"><span style={{ width: `${(100 * saved.steps.length) / (saved.steps.length + game.left)}%` }} /></div>
-          <p className="hl-question">{t('top.question')}</p>
-          <div className="hl-pair">
-            {pair.map((p, i) => (
-              <button key={p.id} type="button" className="hl-card" onClick={() => step([p.id, pair[1 - i].id])}>
-                <Artwork id={p.id} size={150} alt="" /><strong>{n(p.n)}</strong><Types ids={p.t} small link={false} />
-              </button>
-            ))}
-          </div>
-          <div className="actions" style={{ justifyContent: 'center' }}>
+          <p className="small">{t('top.done', { n: saved.steps.length })}, {t('top.left', { n: game.left })}</p>
+          <div className="actions">
             <button className="btn" onClick={() => step([0, a.id, b.id])}>{t('top.neither')}</button>
-            <button className="btn" disabled={!saved.steps.length} onClick={undo}>↶ {t('top.undo')}</button>
+            <button className="btn" disabled={!saved.steps.length} onClick={undo}>{t('top.undo')}</button>
             <button className="btn" onClick={() => setSaved(null)}>{t('top.restart')}</button>
           </div>
-          {top.length > 0 && <p className="muted small">{top.map((p, i) => `${i + 1}. ${n(p.n)}`).join(' · ')}</p>}
+          {top.length > 0 && <ol className="top-now">{top.map(p => <li key={p.id} title={n(p.n)}><Thumb id={p.id} alt={n(p.n)} size={48} /></li>)}</ol>}
         </div>
-      </div>
+      </Arena>
     );
   }
 
@@ -159,12 +149,11 @@ export function TopTenPage() {
     } catch (e) { if ((e as Error).name !== 'AbortError') setFailed(true); }
   };
   return (
-    <div className="page narrow">
-      {title}
+    <Page title={t('top.mine')} mon={top[0]?.id ?? 700} back="/games">
       {top.length === 0 ? <p className="empty">{t('top.none')}</p> : (
         <ol className="top-list">
           {top.map((p, i) => (
-            <li key={p.id}><Link to={`/pokemon/${p.id}`} className="card"><span className="top-pos">{i + 1}</span><Artwork id={p.id} size={i < 3 ? 160 : 100} alt="" /><strong>{n(p.n)}</strong></Link></li>
+            <li key={p.id} style={toneStyle(p)}><Link to={`/pokemon/${p.id}`} className="slab"><span className="top-pos">{i + 1}</span><Artwork id={p.id} size={i < 3 ? 260 : 150} alt="" /><strong>{n(p.n)}</strong></Link></li>
           ))}
         </ol>
       )}
@@ -174,6 +163,6 @@ export function TopTenPage() {
         <button className="btn" onClick={() => setSaved(null)}>{t('top.restart')}</button>
       </div>
       {failed && <p className="bad center">{t('top.failed')}</p>}
-    </div>
+    </Page>
   );
 }

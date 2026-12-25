@@ -3,10 +3,11 @@ import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 import { useStored } from '../lib/storage';
-import { defaultPokemon, dexNumber } from '../lib/pokemon';
+import { defaultPokemon, dexNumber, toneStyle } from '../lib/pokemon';
 import { DOWNLOAD_MB, loadScanner, type Match } from '../lib/scan';
 import { useSpeech } from '../lib/speech';
-import { Artwork, NameTriple, SpeakButton, speechOf, Sprite, Status, Types } from '../components/ui';
+import { Page } from '../components/Hero';
+import { Artwork, NameTriple, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
 
 /** Por debajo de esto se dice que no esta claro. Por encima acierta el 94% (node scripts/scan/train.mjs --test) */
 const SURE = 0.4;
@@ -112,20 +113,19 @@ export function ScanPage() {
   );
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/tools">{t('nav.tools')}</Link></p>
-      <h1>📷 {t('scan.title')}</h1>
-      <p className="muted">{t('scan.hint')}</p>
-
-      <div className="card section scan" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); fromFile(e.dataTransfer.files[0]); }}>
+    <Page title={t('scan.title')} mon={best ? best.id : 137} back="/tools" hint={t('scan.hint')}>
+      <div className="scan" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); fromFile(e.dataTransfer.files[0]); }}>
+        <div className={'scan-frame' + (state === 'idle' ? '' : ' busy')}>
+        {!photo && !camera && <p>{t('scan.first', { n: DOWNLOAD_MB })}</p>}
         {camera && <video ref={video} className="scan-view" autoPlay playsInline muted />}
         {photo && (
-          <>
             <canvas ref={view} className="scan-view" width={480} height={480} onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={drag} onPointerUp={() => analyze(photo)} />
+        )}
+        </div>
+        {photo && (
             <label className="scan-zoom">{t('scan.zoom')}
               <input type="range" min={1} max={6} step={0.1} value={photo.zoom} onChange={e => setPhoto({ ...photo, zoom: Number(e.target.value) })} onPointerUp={() => analyze(photo)} onKeyUp={() => analyze(photo)} />
             </label>
-          </>
         )}
         <div className="actions">
           {camera
@@ -139,14 +139,13 @@ export function ScanPage() {
           {state === 'working' && <p className="muted"><span className="spinner" aria-hidden /> {t('scan.working')}</p>}
           {fail && <p className="bad">{t(`scan.fail.${fail}`)}</p>}
         </div>
-        {!photo && !camera && <p className="muted small">{t('scan.first', { n: DOWNLOAD_MB })}</p>}
       </div>
 
       {result && best && (
-        <div className="card section">
-          <p className="muted">{t(result[0].p >= SURE ? 'scan.is' : 'scan.maybe')}</p>
+        <div className="slab scan-found" style={toneStyle(best)}>
+          <p>{t(result[0].p >= SURE ? 'scan.is' : 'scan.maybe')}</p>
           <div className="scan-result">
-            <Artwork id={best.id} size={180} alt="" />
+            <Artwork id={best.id} size={320} alt="" />
             <div>
               <span className="poke-num">{dexNumber(best.sp)}</span>
               <h2><Link to={`/pokemon/${best.id}`}>{n(best.n)}</Link></h2>
@@ -159,11 +158,11 @@ export function ScanPage() {
           <ul className="scan-others">
             {result.slice(1).map(m => {
               const p = defaultPokemon(db, m.sp)!;
-              return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Sprite id={p.id} size={40} /> {n(p.n)}</Link></li>;
+              return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Thumb id={p.id} size={44} /> {n(p.n)}</Link></li>;
             })}
           </ul>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

@@ -3,8 +3,10 @@ import { useMemo, useState } from 'react';
 import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
+import { toneStyle } from '../lib/pokemon';
 import { useTeam } from '../lib/storage';
-import { Chips, Section, Sprite, Status } from '../components/ui';
+import { Page } from '../components/Hero';
+import { Chips, Section, Status, Thumb } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { NumberInput } from '../components/SetEditor';
 
@@ -83,25 +85,21 @@ export function SpeedPage() {
   const wind = db.moveList.find(m => m.slug === 'tailwind');
 
   return (
-    <div className="page">
-      <p className="breadcrumb"><Link to="/tools">{t('nav.tools')}</Link></p>
-      <h1>{t('speed.title')}</h1>
-      <p className="muted">{t('speed.hint')}</p>
-
+    <Page title={t('speed.title')} mon={mine ?? 291} back="/tools" hint={t('speed.hint')}>
       <Section title={t('speed.mine')}>
         <SearchBox kinds={['p']} placeholder={t('calc.pick')} onPick={e => pick(e.id)} />
         {team.length > 0 && (
           <div className="calc-team">
             <span className="muted small">{t('calc.fromTeam')}</span>
             {team.map((id, i) => (
-              <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} onClick={() => fromTeam(i)}><Sprite id={id} size={36} /></button>
+              <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} onClick={() => fromTeam(i)}><Thumb id={id} size={44} /></button>
             ))}
           </div>
         )}
         {me && (
           <>
             <div className="calc-mon">
-              <Sprite id={me.id} size={64} />
+              <Thumb id={me.id} size={130} />
               <div>
                 <strong>{n(me.n)}</strong>
                 <span className="speed-mine">{my}</span> <span className="muted">{t('stat.5')}</span>
@@ -141,15 +139,15 @@ export function SpeedPage() {
         <table className="table speed-table">
           <thead>
             <tr>
-              <th>{t('col.pokemon')}</th><th className="num">{t('speed.base')}</th>
+              <th>{t('col.pokemon')}</th><th>{t('speed.base')}</th>
               {COLS.map(([k]) => <th key={k} className="num" title={t(`${k}.long` as const)}>{k === 'speed.scarf' ? n(item?.n) : t(k)}</th>)}
             </tr>
           </thead>
           <tbody>
             {list.slice(0, limit).map(p => (
               <tr key={p.id} className={p.id === mine ? 'sel' : ''}>
-                <td><Link to={`/pokemon/${p.id}`} className="speed-mon"><Sprite id={p.id} size={36} /> {n(p.n)}</Link></td>
-                <td className="num strong">{p.s[SPE]}</td>
+                <td><Link to={`/pokemon/${p.id}`} className="speed-mon"><Thumb id={p.id} size={44} /> {n(p.n)}</Link></td>
+                <td className="speed-base" style={toneStyle(p)}><span style={{ width: `${p.s[SPE] / 2}%` }} /><b>{p.s[SPE]}</b></td>
                 {speeds(p).map((v, i) => <td key={i} className={'num' + cls(v)}>{v}</td>)}
               </tr>
             ))}
@@ -158,6 +156,6 @@ export function SpeedPage() {
       </div>
       {limit < list.length && <div className="actions"><button className="btn" onClick={() => setLimit(limit + PAGE * 2)}>{t('speed.more', { n: list.length - limit })}</button></div>}
       <ul className="muted small">{COLS.map(([k]) => <li key={k}><strong>{k === 'speed.scarf' ? n(item?.n) : t(k)}</strong>: {t(`${k}.long` as const)}</li>)}</ul>
-    </div>
+    </Page>
   );
 }

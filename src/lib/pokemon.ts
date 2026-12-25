@@ -37,6 +37,13 @@ export const formatHeight = (dm: number) => (dm / 10).toFixed(1) + ' m';
 export const formatWeight = (hg: number) => (hg / 10).toFixed(1) + ' kg';
 export const total = (p: Pokemon) => p.s.reduce((a, b) => a + b, 0);
 
+/** Los Pokemon que mejor ilustran una lista: los mas fuertes, sin legendarios si se puede y uno por especie */
+export function showcase(db: Db, list: Pokemon[], max: number): Pokemon[] {
+  const seen = new Set<number>();
+  const rank = (p: Pokemon) => total(p) - (db.species.get(p.sp)?.leg || db.species.get(p.sp)?.myth ? 2000 : 0) - (p.def ? 0 : 1000);
+  return [...list].sort((a, b) => rank(b) - rank(a)).filter(p => !seen.has(p.sp) && seen.add(p.sp)).slice(0, max);
+}
+
 /** El Pokémon "normal" de una especie (su primera forma). */
 export const defaultPokemon = (db: Db, speciesId: number) => db.pokemon.get(db.species.get(speciesId)?.forms[0] ?? speciesId);
 

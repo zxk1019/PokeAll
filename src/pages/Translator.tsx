@@ -3,6 +3,7 @@ import { useDb, type Lang } from '../lib/data';
 import { useI18n, LANGS, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { KINDS, search, type Kind } from '../lib/search';
+import { Page } from '../components/Hero';
 import { Chips, Status } from '../components/ui';
 import { EntryIcon, entryPath } from '../components/SearchBox';
 
@@ -41,49 +42,35 @@ export function TranslatorPage() {
   if (!db) return <Status error={error} />;
 
   return (
-    <div className="page">
-      <h1>{t('tr.title')}</h1>
-      <p className="muted">{t('tr.hint')}</p>
-      <div className="filters card">
+    <Page title={t('nav.translator')} mon={235} hint={t('tr.hint')} head={
+      <div className="filters">
         <input type="search" className="input big" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={t('tr.placeholder')} aria-label={t('tr.title')} />
         <Chips label={t('col.type')} value={kind} onChange={setKind}
           options={[{ value: '', label: t('all') }, ...KINDS.map(k => ({ value: k, label: t(`kind.${k}` as Key) }))]} />
         {!q && (
-          <p className="small">
+          <p className="examples">
             {t('tr.examples')}{' '}
             {EXAMPLES.map(ex => <button key={ex} className="chip" onClick={() => setQ(ex)}>{ex}</button>)}
           </p>
         )}
       </div>
-
+    }>
       {q.trim() && results.length === 0 && <p className="empty">{t('search.noResults')}</p>}
-      {results.length > 0 && (
-        <div className="table-wrap card flush">
-          <table className="table translator">
-            <thead>
-              <tr>
-                <th />
-                {LANGS.map(l => <th key={l}>{t(`lang.${l}` as Key)}</th>)}
-                <th className="hide-sm">{t('col.type')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {results.map(e => (
-                <tr key={e.kind + e.id}>
-                  <td><Link to={entryPath(e)} aria-label={e.n.en}><EntryIcon e={e} /></Link></td>
-                  {LANGS.map(l => (
-                    <td key={l}>
-                      <CopyText text={e.n[l]} lang={l} />
-                      {l === 'zh' && e.pinyin && <span className="pinyin">{e.pinyin}</span>}
-                    </td>
-                  ))}
-                  <td className="hide-sm"><Link to={entryPath(e)} className="muted small">{t(`kind.${e.kind}` as Key)} →</Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+      <ul className="tr-list">
+        {results.map(e => (
+          <li key={e.kind + e.id}>
+            <Link to={entryPath(e)} className="tr-icon" aria-label={e.n.en}><EntryIcon e={e} size={64} /></Link>
+            {LANGS.map(l => (
+              <div key={l}>
+                <span className="muted small">{t(`lang.${l}` as Key)}</span>
+                <CopyText text={e.n[l]} lang={l} />
+                {l === 'zh' && e.pinyin && <span className="pinyin">{e.pinyin}</span>}
+              </div>
+            ))}
+            <span className="tag">{t(`kind.${e.kind}` as Key)}</span>
+          </li>
+        ))}
+      </ul>
+    </Page>
   );
 }

@@ -1,12 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useDb, type Pokemon } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
-import { Link } from '../../lib/router';
 import { currentStreak, dayKey, finishDay, hash, NO_STATS, type Stats } from '../../lib/daily';
 import { matchesName, search } from '../../lib/search';
 import { useStored } from '../../lib/storage';
-import { dexNumber, formatHeight, formatWeight, total } from '../../lib/pokemon';
-import { Artwork, NameTriple, Sprite, Status, TypeBadge, Types } from '../../components/ui';
+import { formatHeight, formatWeight, total } from '../../lib/pokemon';
+import { Arena, Reveal } from '../../components/Hero';
+import { Status, Thumb, TypeBadge } from '../../components/ui';
 import { dailySpecies } from '../Home';
 
 const MAX_TRIES = 8;
@@ -84,31 +84,18 @@ export function DailyPage() {
   };
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/games">{t('nav.games')}</Link></p>
-      <h1>{t('daily.title')}</h1>
-      <p className="muted">{t('daily.intro', { n: MAX_TRIES })}</p>
-
-      <div className="card quiz">
-        <div className="quiz-score">
-          <span>{t('daily.tries')}: <strong>{guesses.length}/{MAX_TRIES}</strong></span>
-          <span>{t('quiz.streak')}: <strong>{currentStreak(stats)}</strong> · {t('quiz.best')}: <strong>{stats.best}</strong></span>
-        </div>
-
+    <>
+      <Arena title={t('daily.title')} tone={db.pokemon.get(151)} className={!over && guesses.length ? 'short' : ''} score={[['daily.tries', `${guesses.length}/${MAX_TRIES}`], ['quiz.streak', currentStreak(stats)], ['quiz.best', stats.best]]}>
         {over ? (
-          <div className="quiz-result">
-            <div className="quiz-art revealed"><Artwork id={secret.id} size={200} alt={n(secret.n)} /></div>
-            <p className={won ? 'good' : 'muted'}>{won ? t('daily.won', { n: guesses.length }) : t('quiz.itWas')}</p>
-            <h2><Link to={`/pokemon/${secret.id}`}>{dexNumber(secret.sp)} {n(secret.n)}</Link></h2>
-            <Types ids={secret.t} />
-            <NameTriple names={secret.n} pinyin={entryOf(secret)?.pinyin} />
-            <div className="actions" style={{ justifyContent: 'center' }}>
-              <button className="btn" onClick={share}>{copied ? t('daily.copied') : t('daily.share')}</button>
-            </div>
-            <p className="muted small">{t('daily.comeBack')}</p>
-          </div>
+          <Reveal p={secret} good={won} label={won ? t('daily.won', { n: guesses.length }) : t('quiz.itWas')} pinyin={entryOf(secret)?.pinyin}>
+            <button className="btn primary" onClick={share}>{copied ? t('daily.copied') : t('daily.share')}</button>
+            <p className="small">{t('daily.comeBack')}</p>
+          </Reveal>
         ) : (
-          <form onSubmit={submit} className="quiz-form">
+          <>
+          <div className="mystery" aria-hidden>?</div>
+          <form onSubmit={submit} className="arena-panel">
+            <p>{t('daily.intro', { n: MAX_TRIES })}</p>
             <input
               className="input big"
               value={answer}
@@ -122,7 +109,7 @@ export function DailyPage() {
               <div className="daily-suggest">
                 {suggestions.map(p => (
                   <button key={p.id} type="button" className="chip" onClick={() => guess(p)}>
-                    <Sprite id={p.id} size={28} /> {n(p.n)}
+                    <Thumb id={p.id} size={40} /> {n(p.n)}
                   </button>
                 ))}
               </div>
@@ -133,18 +120,19 @@ export function DailyPage() {
               <button type="button" className="btn" onClick={() => finish(state.guesses, false, true)}>{t('quiz.giveUp')}</button>
             </div>
           </form>
+          </>
         )}
-      </div>
+      </Arena>
 
       {guesses.length > 0 && (
-        <div className="card daily-table" role="table" aria-label={t('daily.title')}>
+        <div className="page"><div className="daily-table" role="table" aria-label={t('daily.title')}>
           <div className="daily-row daily-head" role="row">
             <span>{t('col.pokemon')}</span><span>{t('dex.gen')}</span><span>{t('daily.type1')}</span><span>{t('daily.type2')}</span>
             <span>{t('pk.height')}</span><span>{t('pk.weight')}</span><span>{t('pk.total')}</span>
           </div>
           {[...guesses].reverse().map(p => (
             <div key={p.id} className="daily-row" role="row">
-              <span className={'daily-cell daily-name ' + (p.id === secret.id ? 'hit' : '')}><Sprite id={p.id} size={36} /> {n(p.n)}</span>
+              <span className={'daily-cell daily-name ' + (p.id === secret.id ? 'hit' : '')}><Thumb id={p.id} size={48} /> {n(p.n)}</span>
               <Num guess={p.gen} secret={secret.gen} label={String(p.gen)} />
               {typeCell(p, 0)}
               {typeCell(p, 1)}
@@ -154,8 +142,8 @@ export function DailyPage() {
             </div>
           ))}
           <p className="muted small">{t('daily.legend')}</p>
-        </div>
+        </div></div>
       )}
-    </div>
+    </>
   );
 }

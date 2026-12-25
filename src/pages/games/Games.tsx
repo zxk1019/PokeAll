@@ -16,7 +16,7 @@ const GAMES: LinkCard[] = [
 export function GamesPage() {
   const { t } = useI18n();
   return (
-    <div className="page">
+    <div className="page hub">
       <h1>{t('nav.games')}</h1>
       <LinkCards list={GAMES} />
       <p className="muted small">{t('games.more')}</p>

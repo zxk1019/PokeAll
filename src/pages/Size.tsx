@@ -4,8 +4,9 @@ import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { useStored } from '../lib/storage';
-import { artworkUrl, defaultPokemon, formatHeight, formatWeight } from '../lib/pokemon';
-import { Section, Sprite, Status } from '../components/ui';
+import { artworkUrl, defaultPokemon, formatHeight, formatWeight, toneStyle } from '../lib/pokemon';
+import { Page } from '../components/Hero';
+import { Status, Thumb } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { NumberInput } from '../components/SetEditor';
 
@@ -78,16 +79,13 @@ export function SizePage() {
   const width = x - gap, height = Math.max(me, ...placed.map(b => b.h));
 
   return (
-    <div className="page">
-      <p className="breadcrumb"><Link to="/tools">{t('nav.tools')}</Link></p>
-      <h1>{t('size.title')}</h1>
-      <p className="muted">{t('size.hint')}</p>
+    <Page title={t('size.title')} mon={321} back="/tools" hint={t('size.hint')} className="size-page" head={<>
       <div className="calc-opts">
         <label>{t('size.me')}<NumberInput value={cm} min={50} max={250} onChange={setCm} /></label>
       </div>
       {ids.length < MAX && <div className="picker"><SearchBox kinds={['p']} placeholder={t('cmp.add')} onPick={e => { if (!ids.includes(e.id)) setIds([...ids, e.id].join(',')); }} /></div>}
-
-      <Section title={t('size.scale')}>
+    </>}>
+      <section className="size-scene" aria-label={t('size.scale')}>
         <svg className="size-stage" preserveAspectRatio="xMidYMax" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={mons.map(p => `${n(p.n)} ${formatHeight(p.h)}`).join(', ')}>
           <g className="size-me" transform={`translate(0 ${height - me}) scale(${me})`}>
             <circle cx=".17" cy=".07" r=".065" />
@@ -96,18 +94,18 @@ export function SizePage() {
           {placed.map(b => arts[b.p.id] && <image key={b.p.id} href={arts[b.p.id]!.src} x={b.x} y={height - b.h} width={b.w} height={b.h} />)}
         </svg>
         <p className="muted small">{t('size.note')}</p>
-      </Section>
+      </section>
 
       <div className="size-list">
         {mons.map(p => (
-          <div key={p.id} className="card size-card">
-            <Link to={`/pokemon/${p.id}`}><Sprite id={p.id} size={56} /> <strong>{n(p.n)}</strong></Link>
+          <div key={p.id} className="slab size-card" style={toneStyle(p)}>
+            <Link to={`/pokemon/${p.id}`}><Thumb id={p.id} size={84} /> <strong>{n(p.n)}</strong></Link>
             <span>{formatHeight(p.h)} · {p.w ? formatWeight(p.w) : '—'}</span>
             <span className="muted small">{t('size.times', { n: (p.h / 10 / me).toLocaleString(lang, { maximumFractionDigits: p.h / 10 < me ? 2 : 1 }) })}</span>
             {ids.length > 1 && <button className="slot-remove" onClick={() => setIds(ids.filter(i => i !== p.id).join(','))} aria-label={`${t('cmp.remove')} ${n(p.n)}`}>✕</button>}
           </div>
         ))}
       </div>
-    </div>
+    </Page>
   );
 }

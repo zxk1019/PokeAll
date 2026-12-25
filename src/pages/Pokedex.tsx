@@ -5,6 +5,7 @@ import { useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { useFavorites } from '../lib/storage';
 import { defaultPokemon, total, typeSlug } from '../lib/pokemon';
+import { Page } from '../components/Hero';
 import { Chips, PokemonCard, Status } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 
@@ -91,9 +92,8 @@ export function Pokedex() {
   };
 
   return (
-    <div className="page">
-      <h1>{t('nav.pokedex')}</h1>
-      <div className="filters card">
+    <Page title={t('nav.pokedex')} mon={479} tone={types.length ? `t-${typeSlug(types[0])}` : undefined} head={
+      <div className="filters">
         <input type="search" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={t('dex.filter')} aria-label={t('dex.filter')} />
 
         <div className="filter-row">
@@ -117,6 +117,9 @@ export function Pokedex() {
           </div>
         </div>
 
+      </div>
+    }>
+      <div className="filters more">
         <div className="filter-row">
           <span className="filter-label">{t('dex.category')}</span>
           <Chips
@@ -188,6 +191,6 @@ export function Pokedex() {
         </div>
       )}
       </>}
-    </div>
+    </Page>
   );
 }

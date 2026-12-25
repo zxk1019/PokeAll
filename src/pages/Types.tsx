@@ -3,6 +3,7 @@ import { useDb } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { multLabel, typeSlug } from '../lib/pokemon';
+import { Page } from '../components/Hero';
 import { Section, Status, TypeBadge } from '../components/ui';
 import { Weaknesses } from './PokemonPage';
 
@@ -29,10 +30,19 @@ export function TypesPage() {
   const defending = (f: number) => types.filter(a => eff[a.id - 1][sel - 1] === f).map(a => a.id);
 
   return (
-    <div className="page">
-      <h1>{t('ty.title')}</h1>
-      <p className="muted">{t('ty.howTo')} {t('ty.clickHint')}</p>
+    <Page title={t('nav.types')} mon={493} tone={calc.length || sel ? `t-${typeSlug(calc[0] ?? sel)}` : undefined} hint={t('ty.calcHint')} head={
+        <div className="chips type-picker" role="group" aria-label={t('ty.calc')}>
+          {types.map(ty => (
+            <button key={ty.id} className={`chip type-chip t-${typeSlug(ty.id)}` + (calc.includes(ty.id) ? ' active' : '')} aria-pressed={calc.includes(ty.id)} onClick={() => toggleCalc(ty.id)}>
+              {n(ty.n)}
+            </button>
+          ))}
+        </div>
+    }>
+      {calc.length > 0 && <Section title={calc.map(id => n(types[id - 1].n)).join(' / ')}><Weaknesses db={db} types={calc} /></Section>}
 
+      <Section title={t('ty.title')}>
+      <p className="muted">{t('ty.howTo')} {t('ty.clickHint')}</p>
       <div className="card type-chart-card">
         {/* Qué significa cada color */}
         <div className="ty-legend">
@@ -92,6 +102,7 @@ export function TypesPage() {
         </table>
         </div>
       </div>
+      </Section>
 
       {sel > 0 && (
         <Section title={<TypeBadge id={sel} link={false} />} aside={<button className="btn small" onClick={() => setSel('')}>✕</button>}>
@@ -120,17 +131,6 @@ export function TypesPage() {
         </Section>
       )}
 
-      <Section title={t('ty.calc')}>
-        <p className="muted small">{t('ty.calcHint')}</p>
-        <div className="chips">
-          {types.map(ty => (
-            <button key={ty.id} className={`chip type-chip t-${typeSlug(ty.id)}` + (calc.includes(ty.id) ? ' active' : '')} aria-pressed={calc.includes(ty.id)} onClick={() => toggleCalc(ty.id)}>
-              {n(ty.n)}
-            </button>
-          ))}
-        </div>
-        {calc.length > 0 && <Weaknesses db={db} types={calc} />}
-      </Section>
-    </div>
+    </Page>
   );
 }

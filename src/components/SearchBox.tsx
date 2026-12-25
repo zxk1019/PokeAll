@@ -4,7 +4,7 @@ import { useDb } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { search, type Kind, type SearchEntry } from '../lib/search';
 import { navigate } from '../lib/router';
-import { ItemIcon, Sprite } from './ui';
+import { ItemIcon, Thumb } from './ui';
 import { typeSlug } from '../lib/pokemon';
 
 export function entryPath(e: SearchEntry): string {
@@ -19,7 +19,7 @@ export function entryPath(e: SearchEntry): string {
 }
 
 export function EntryIcon({ e, size = 32 }: { e: SearchEntry; size?: number }) {
-  if (e.kind === 'p') return <Sprite id={e.id} size={size} />;
+  if (e.kind === 'p') return <Thumb id={e.id} size={size} />;
   if (e.kind === 'i') return <ItemIcon slug={String(e.extra)} size={size} />;
   if (e.kind === 'm') return <span className={`type-dot t-${typeSlug(Number(e.extra))}`} style={{ width: size / 2, height: size / 2 }} aria-hidden />;
   if (e.kind === 't') return <span className={`type-dot t-${typeSlug(e.id)}`} style={{ width: size / 2, height: size / 2 }} aria-hidden />;

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useDb } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
-import { Link } from '../../lib/router';
 import { matchesName } from '../../lib/search';
 import { useStored } from '../../lib/storage';
-import { cryUrl, dexNumber, randomInt } from '../../lib/pokemon';
-import { Artwork, NameTriple, Status, Types } from '../../components/ui';
+import { cryUrl, randomInt } from '../../lib/pokemon';
+import { Arena, Reveal, focusHere } from '../../components/Hero';
+import { Artwork, Status } from '../../components/ui';
 
 /** ¿Quién es ese Pokémon? por la silueta (shape) o por el grito (cry). */
 export function QuizPage({ mode = 'shape' }: { mode?: 'shape' | 'cry' }) {
@@ -85,55 +85,25 @@ export function QuizPage({ mode = 'shape' }: { mode?: 'shape' | 'cry' }) {
   const toggleGen = (g: number) => setGens(gens.includes(g) ? gens.filter(x => x !== g) : [...gens, g].sort());
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/games">{t('nav.games')}</Link></p>
-      <h1>{t(mode === 'cry' ? 'cry.title' : 'quiz.title')}</h1>
-
-      <div className="filter-row wrap">
-        <span className="filter-label">{t('quiz.gens')}</span>
-        <div className="chips">
-          <button className={'chip' + (!gens.length ? ' active' : '')} onClick={() => setGens([])}>{t('all')}</button>
-          {db.meta.generations.map(g => (
-            <button key={g.id} className={'chip' + (gens.includes(g.id) ? ' active' : '')} aria-pressed={gens.includes(g.id)} onClick={() => toggleGen(g.id)}>{g.id}</button>
-          ))}
-        </div>
-      </div>
-
-      <div className="card quiz">
-        <div className="quiz-score">
-          <span>{t('quiz.streak')}: <strong>{streak}</strong></span>
-          <span>{t('quiz.best')}: <strong>{best}</strong></span>
-        </div>
-        {mode === 'cry' && !revealed ? (
-          <div className="quiz-art">
-            <button type="button" className="cry-btn" onClick={playCry} aria-label={t('cry.play')}>
-              <span aria-hidden>🔊</span>
-              {t('cry.play')}
-            </button>
+    <Arena title={t(mode === 'cry' ? 'cry.title' : 'quiz.title')} tone={db.pokemon.get(mode === 'cry' ? 441 : 94)} score={[['quiz.streak', streak], ['quiz.best', best]]}>
+      {revealed ? (
+        <Reveal key={p.id} p={p} good={state === 'right'} label={state === 'right' ? t('quiz.correct') : t('quiz.itWas')} pinyin={entry?.pinyin}>
+          <button className="btn primary" onClick={next} ref={focusHere}>{t('quiz.next')}</button>
+        </Reveal>
+      ) : (
+        <>
+          <div className="arena-art">
+            {mode === 'cry'
+              ? <button type="button" className="cry-btn" onClick={playCry}><span aria-hidden>🔊</span>{t('cry.play')}</button>
+              : <Artwork key={p.id} id={p.id} silhouette size={475} alt="?" eager />}
           </div>
-        ) : (
-          <div className={'quiz-art' + (revealed ? ' revealed' : '')}>
-            <Artwork id={p.id} silhouette={!revealed} size={260} alt={revealed ? n(p.n) : '?'} />
-          </div>
-        )}
-
-        {!revealed && hints > 0 && (
-          <div className="quiz-hints">
-            <span>{t('quiz.hintType', { x: p.t.map(id => n(db.meta.types[id - 1].n)).join(' / ') })}</span>
-            {hints > 1 && <span>{t('quiz.hintLetter', { x: [...n(p.n)][0] })}</span>}
-          </div>
-        )}
-
-        {revealed ? (
-          <div className="quiz-result">
-            <p className={state === 'right' ? 'good' : 'muted'}>{state === 'right' ? t('quiz.correct') : t('quiz.itWas')}</p>
-            <h2><Link to={`/pokemon/${p.id}`}>{dexNumber(p.sp)} {n(p.n)}</Link></h2>
-            <Types ids={p.t} />
-            <NameTriple names={p.n} pinyin={entry?.pinyin} />
-            <button className="btn primary" onClick={next} autoFocus>{t('quiz.next')} →</button>
-          </div>
-        ) : (
-          <form onSubmit={check} className="quiz-form">
+          <form onSubmit={check} className="arena-panel">
+            {hints > 0 && (
+              <div className="quiz-hints">
+                <span>{t('quiz.hintType', { x: p.t.map(id => n(db.meta.types[id - 1].n)).join(' / ') })}</span>
+                {hints > 1 && <span>{t('quiz.hintLetter', { x: [...n(p.n)][0] })}</span>}
+              </div>
+            )}
             <input
               ref={input}
               className="input big"
@@ -147,12 +117,19 @@ export function QuizPage({ mode = 'shape' }: { mode?: 'shape' | 'cry' }) {
             {wrong && <p className="bad" role="status">{t('quiz.wrong')}</p>}
             <div className="actions">
               <button type="submit" className="btn primary">{t('quiz.check')}</button>
-              <button type="button" className="btn" disabled={hints >= 2} onClick={() => setHints(hints + 1)}>💡 {t('quiz.hint')}</button>
+              <button type="button" className="btn" disabled={hints >= 2} onClick={() => setHints(hints + 1)}>{t('quiz.hint')}</button>
               <button type="button" className="btn" onClick={giveUp}>{t('quiz.giveUp')}</button>
             </div>
           </form>
-        )}
+        </>
+      )}
+      <div className="arena-foot chips" role="group" aria-label={t('quiz.gens')}>
+        <span>{t('quiz.gens')}</span>
+        <button className={'chip' + (!gens.length ? ' active' : '')} aria-pressed={!gens.length} onClick={() => setGens([])}>{t('all')}</button>
+        {db.meta.generations.map(g => (
+          <button key={g.id} className={'chip' + (gens.includes(g.id) ? ' active' : '')} aria-pressed={gens.includes(g.id)} onClick={() => toggleGen(g.id)}>{g.id}</button>
+        ))}
       </div>
-    </div>
+    </Arena>
   );
 }

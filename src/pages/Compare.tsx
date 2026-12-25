@@ -1,8 +1,9 @@
 import { useDb } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
-import { defensiveChart, formatHeight, formatWeight, statColor, total } from '../lib/pokemon';
-import { Artwork, Section, Status, TypeBadge, Types } from '../components/ui';
+import { defensiveChart, formatHeight, formatWeight, toneStyle, total } from '../lib/pokemon';
+import { Page } from '../components/Hero';
+import { Artwork, Section, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 
 const MAX = 4;
@@ -22,88 +23,57 @@ export function ComparePage() {
   const totals = mons.map(total);
 
   return (
-    <div className="page">
-      <h1>{t('cmp.title')}</h1>
-      <p className="muted">{t('cmp.hint')}</p>
-      {ids.length < MAX && (
-        <div className="picker">
-          <SearchBox kinds={['p']} placeholder={t('cmp.add')} onPick={e => add(e.id)} />
-        </div>
-      )}
+    <Page title={t('cmp.title')} mon={311} back="/tools" hint={t('cmp.hint')} head={ids.length < MAX && (
+      <div className="picker"><SearchBox kinds={['p']} placeholder={t('cmp.add')} onPick={e => add(e.id)} /></div>
+    )}>
+      <div className="versus">
+        {mons.map(p => (
+          <section key={p.id} className="slab" style={toneStyle(p)}>
+            <button className="slot-remove" onClick={() => remove(p.id)} aria-label={`${t('cmp.remove')} ${n(p.n)}`}>✕</button>
+            <Link to={`/pokemon/${p.id}`} className="slab-mon"><Artwork id={p.id} size={260} alt="" /><strong>{n(p.n)}</strong></Link>
+            <Types ids={p.t} />
+            <dl>
+              <div><dt>{t('pk.height')}</dt><dd>{formatHeight(p.h)}</dd></div>
+              <div><dt>{t('pk.weight')}</dt><dd>{formatWeight(p.w)}</dd></div>
+              <div><dt>{t('pk.abilities')}</dt><dd>
+                {!p.ab.length && t('pk.abilityUnknown')}
+                {p.ab.map(([aid, hidden]) => <span key={aid}><Link to={`/ability/${aid}`}>{n(db.abilities.get(aid)?.n)}</Link>{hidden ? ` (${t('pk.hidden')})` : ''}</span>)}
+              </dd></div>
+              <div><dt>{t('ty.weakTo')}</dt><dd className="types">
+                {defensiveChart(db.meta, p.t).filter(c => c.mult > 1).map(c => (
+                  <span key={c.type} className="weak-chip"><TypeBadge id={c.type} small />{c.mult === 4 && <b>×4</b>}</span>
+                ))}
+              </dd></div>
+            </dl>
+          </section>
+        ))}
+        {Array.from({ length: Math.max(0, 2 - mons.length) }, (_, i) => (
+          <button key={i} type="button" className="slab empty" aria-label={t('cmp.add')} onClick={() => document.querySelector<HTMLInputElement>('.picker input')?.focus()}>+</button>
+        ))}
+      </div>
 
       {mons.length > 0 && (
         <Section title={t('pk.stats')}>
-          <div className="table-wrap">
-            <table className="table compare">
-              <thead>
-                <tr>
-                  <th />
-                  {mons.map(p => (
-                    <th key={p.id} className="compare-head">
-                      <Link to={`/pokemon/${p.id}`}><Artwork id={p.id} size={110} /><span>{n(p.n)}</span></Link>
-                      <button className="btn small" onClick={() => remove(p.id)} aria-label={`${t('cmp.remove')} ${n(p.n)}`}>✕</button>
-                    </th>
+          <div className="cmp-stats">
+            {[0, 1, 2, 3, 4, 5, 6].map(i => {
+              const vals = i === 6 ? totals : mons.map(p => p.s[i]);
+              const b = best(vals);
+              return (
+                <section key={i}>
+                  <h3>{i === 6 ? t('pk.total') : t(`stat.${i}` as Key)}</h3>
+                  {mons.map((p, j) => (
+                    <div key={p.id} className={'cmp-lane' + (b[j] ? ' best' : '')} style={toneStyle(p)}>
+                      <Thumb id={p.id} alt={n(p.n)} size={44} />
+                      <span className="cmp-bar"><span style={{ width: `${(vals[j] / (i === 6 ? 780 : 255)) * 100}%` }} /></span>
+                      <b>{vals[j]}</b>
+                    </div>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th>{t('col.type')}</th>
-                  {mons.map(p => <td key={p.id}><Types ids={p.t} small /></td>)}
-                </tr>
-                <tr>
-                  <th>{t('pk.abilities')}</th>
-                  {mons.map(p => (
-                    <td key={p.id} className="small">
-                      {!p.ab.length && <span className="muted">{t('pk.abilityUnknown')}</span>}
-                      {p.ab.map(([aid, hidden]) => (
-                        <div key={aid}><Link to={`/ability/${aid}`}>{n(db.abilities.get(aid)?.n)}</Link>{hidden ? <span className="muted"> ({t('pk.hidden')})</span> : null}</div>
-                      ))}
-                    </td>
-                  ))}
-                </tr>
-                {[0, 1, 2, 3, 4, 5].map(i => {
-                  const vals = mons.map(p => p.s[i]);
-                  const b = best(vals);
-                  return (
-                    <tr key={i}>
-                      <th>{t(`stat.${i}` as Key)}</th>
-                      {mons.map((p, j) => (
-                        <td key={p.id} className={b[j] ? 'best' : ''}>
-                          <span className="cmp-stat">
-                            <span className="stat-val">{p.s[i]}</span>
-                            <span className="stat-bar"><span style={{ width: `${(p.s[i] / 255) * 100}%`, background: statColor(p.s[i]) }} /></span>
-                          </span>
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-                <tr className="total-row">
-                  <th>{t('pk.total')}</th>
-                  {mons.map((p, j) => <td key={p.id} className={best(totals)[j] ? 'best' : ''}><strong>{totals[j]}</strong></td>)}
-                </tr>
-                <tr>
-                  <th>{t('pk.height')} / {t('pk.weight')}</th>
-                  {mons.map(p => <td key={p.id} className="small">{formatHeight(p.h)} · {formatWeight(p.w)}</td>)}
-                </tr>
-                <tr>
-                  <th>{t('ty.weakTo')}</th>
-                  {mons.map(p => (
-                    <td key={p.id}>
-                      <span className="types">
-                        {defensiveChart(db.meta, p.t).filter(c => c.mult > 1).map(c => (
-                          <span key={c.type} className="weak-chip"><TypeBadge id={c.type} small />{c.mult === 4 && <b>×4</b>}</span>
-                        ))}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+                </section>
+              );
+            })}
           </div>
         </Section>
       )}
-    </div>
+    </Page>
   );
 }

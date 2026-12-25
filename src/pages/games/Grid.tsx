@@ -4,8 +4,10 @@ import { useI18n } from '../../lib/i18n';
 import { Link } from '../../lib/router';
 import { currentStreak, dayKey, finishDay, NO_STATS, type Stats } from '../../lib/daily';
 import { gridPool, makeGrid, type Cat } from '../../lib/grid';
+import { toneStyle } from '../../lib/pokemon';
 import { useStored } from '../../lib/storage';
-import { Sprite, Status, TypeBadge } from '../../components/ui';
+import { Arena } from '../../components/Hero';
+import { Status, Thumb, TypeBadge } from '../../components/ui';
 import { SearchBox } from '../../components/SearchBox';
 
 const TRIES = 12;
@@ -60,17 +62,7 @@ export function GridPage() {
   const head = (c: Cat) => (c.type ? <TypeBadge id={c.type} link={false} /> : <span>{label(c)}</span>);
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/games">{t('nav.games')}</Link></p>
-      <h1>{t('grid.title')}</h1>
-      <p className="muted">{t('grid.intro', { n: TRIES })}</p>
-
-      <div className="card quiz">
-        <div className="quiz-score">
-          <span>{t('daily.tries')}: <strong>{tries}/{TRIES}</strong></span>
-          <span>{t('quiz.streak')}: <strong>{currentStreak(stats)}</strong> · {t('quiz.best')}: <strong>{stats.best}</strong></span>
-        </div>
-
+    <Arena title={t('grid.title')} tone={db.pokemon.get(137)} className="grid-arena" score={[['daily.tries', `${tries}/${TRIES}`], ['quiz.streak', currentStreak(stats)], ['quiz.best', stats.best]]}>
         <div className="grid-game">
           <span />
           {grid.cols.map(c => <div key={c.id} className="grid-head">{head(c)}</div>)}
@@ -85,46 +77,45 @@ export function GridPage() {
               const name = `${label(r)} + ${label(grid.cols[x])}`;
               if (over) {
                 return (
-                  <Link key={i} to={`/pokemon/${show}`} className={'grid-cell ' + (id ? 'hit' : 'missed')} aria-label={`${name}: ${n(db.pokemon.get(show)?.n)}`}>
-                    <Sprite id={show} size={64} /><span>{n(db.pokemon.get(show)?.n)}</span><small>{t('grid.options', { n: new Set(all.map(p => p.sp)).size })}</small>
+                  <Link key={i} to={`/pokemon/${show}`} className={'grid-cell ' + (id ? 'hit' : 'missed')} style={toneStyle(db.pokemon.get(show))} aria-label={`${name}: ${n(db.pokemon.get(show)?.n)}`}>
+                    <Thumb id={show} size={110} /><span>{n(db.pokemon.get(show)?.n)}</span><small>{t('grid.options', { n: new Set(all.map(p => p.sp)).size })}</small>
                   </Link>
                 );
               }
               return (
-                <button key={i} type="button" disabled={id !== null} className={'grid-cell' + (id !== null ? ' hit' : cell === i ? ' active' : '')} aria-label={id !== null ? `${name}: ${n(db.pokemon.get(id)?.n)}` : name} aria-pressed={cell === i}
+                <button key={i} type="button" disabled={id !== null} className={'grid-cell' + (id !== null ? ' hit' : cell === i ? ' active' : '')} style={toneStyle(id !== null ? db.pokemon.get(id) : undefined)} aria-label={id !== null ? `${name}: ${n(db.pokemon.get(id)?.n)}` : name} aria-pressed={cell === i}
                   onClick={() => { setCell(i); setWrong(null); }}>
-                  {id !== null ? <><Sprite id={id} size={64} /><span>{n(db.pokemon.get(id)?.n)}</span></> : '+'}
+                  {id !== null ? <><Thumb id={id} size={110} /><span>{n(db.pokemon.get(id)?.n)}</span></> : '+'}
                 </button>
               );
             }),
           ])}
         </div>
 
-        {!over && cell !== null && (
-          <div className="grid-answer">
-            <p><strong>{cats(cell).map(label).join(' + ')}</strong></p>
-            <SearchBox key={cell} kinds={['p']} placeholder={t('quiz.placeholder')} onPick={e => answer(e.id)} autoFocus />
-          </div>
-        )}
-        <div role="status">
-          {wrong === 'used' && <p className="bad">{t('grid.used')}</p>}
-          {wrong === 'form' && <p className="bad">{t('grid.form')}</p>}
-          {wrong && typeof wrong === 'object' && <p className="bad">{n(wrong.p.n)}: {wrong.cats.map(c => `${label(c)} ${c.test(wrong.p) ? '✓' : '✗'}`).join(' · ')}</p>}
+        <div className="arena-panel">
+          {over ? (
+            <>
+              <h2>{found}/9</h2>
+              <div className="actions"><button className="btn primary" onClick={share}>{copied ? t('daily.copied') : t('daily.share')}</button></div>
+              <p className="small">{t('grid.comeBack')}</p>
+            </>
+          ) : (
+            <>
+              {cell !== null ? (
+                <>
+                  <h2>{cats(cell).map(label).join(' + ')}</h2>
+                  <SearchBox key={cell} big kinds={['p']} placeholder={t('quiz.placeholder')} onPick={e => answer(e.id)} autoFocus />
+                </>
+              ) : <><h2>{t('grid.pick')}</h2><p>{t('grid.intro', { n: TRIES })}</p></>}
+              <div role="status">
+                {wrong === 'used' && <p className="bad">{t('grid.used')}</p>}
+                {wrong === 'form' && <p className="bad">{t('grid.form')}</p>}
+                {wrong && typeof wrong === 'object' && <p className="bad">{n(wrong.p.n)}: {wrong.cats.map(c => `${label(c)} ${c.test(wrong.p) ? '✓' : '✗'}`).join(', ')}</p>}
+              </div>
+              <div className="actions"><button className="btn" onClick={() => finish(state)}>{t('quiz.giveUp')}</button></div>
+            </>
+          )}
         </div>
-
-        {over ? (
-          <div className="quiz-result">
-            <h2 className={found === 9 ? 'good' : ''}>{found}/9</h2>
-            <div className="actions" style={{ justifyContent: 'center' }}><button className="btn" onClick={share}>{copied ? t('daily.copied') : t('daily.share')}</button></div>
-            <p className="muted small">{t('grid.comeBack')}</p>
-          </div>
-        ) : (
-          <div className="actions" style={{ justifyContent: 'center' }}>
-            {cell === null && <span className="muted">{t('grid.pick')}</span>}
-            <button className="btn small" onClick={() => finish(state)}>{t('quiz.giveUp')}</button>
-          </div>
-        )}
-      </div>
-    </div>
+    </Arena>
   );
 }

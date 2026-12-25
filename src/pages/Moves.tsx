@@ -3,8 +3,9 @@ import { useDb, useLearnsets, type Move, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
-import { typeSlug } from '../lib/pokemon';
-import { Desc, NameTriple, PokemonChip, Section, Status, TypeBadge } from '../components/ui';
+import { showcase, typeSlug } from '../lib/pokemon';
+import { Cover, Page } from '../components/Hero';
+import { Artwork, Desc, NameTriple, PokemonChip, Section, Status, Types } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
 
 const SORTS = ['name', 'power', 'accuracy', 'pp'] as const;
@@ -36,9 +37,8 @@ export function MovesPage() {
   if (!db) return <Status error={error} />;
 
   return (
-    <div className="page">
-      <h1>{t('nav.moves')}</h1>
-      <div className="filters card">
+    <Page title={t('nav.moves')} mon={68} tone={type ? `t-${typeSlug(Number(type))}` : undefined} head={
+      <div className="filters">
         <input type="search" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={t('mv.filter')} aria-label={t('mv.filter')} />
         <div className="filter-row wrap">
           <label className="select-label">
@@ -71,39 +71,23 @@ export function MovesPage() {
           {(q || type || cls || gen || sort !== 'name') && <a className="link-btn" href="#/moves">{t('clear')}</a>}
         </div>
       </div>
+    }>
       <p className="muted count">{t('mv.count', { n: list.length })}</p>
-      <div className="table-wrap card flush">
-        <table className="table moves-table">
-          <thead>
-            <tr>
-              <th>{t('col.name')}</th>
-              <th>{t('col.type')}</th>
-              <th>{t('col.class')}</th>
-              <th className="num">{t('col.power')}</th>
-              <th className="num">{t('col.accuracy')}</th>
-              <th className="num">{t('col.pp')}</th>
-              <th className="num hide-sm">{t('col.gen')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map(m => (
-              <tr key={m.id}>
-                <td>
-                  <Link to={`/move/${m.id}`}>{n(m.n)}</Link>
-                  <span className="cell-sub">{n(m.d)}</span>
-                </td>
-                <td><TypeBadge id={m.t} small /></td>
-                <td><MoveClass c={m.c} /></td>
-                <td className="num">{m.p ?? '—'}</td>
-                <td className="num">{m.a ?? '—'}</td>
-                <td className="num">{m.pp ?? '—'}</td>
-                <td className="num hide-sm">{m.gen}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="move-grid">
+        {list.map(m => (
+          <Link key={m.id} to={`/move/${m.id}`} className={`move-tile t-${typeSlug(m.t)}`}>
+            <span className="move-top"><span>{n(db.meta.types[m.t - 1].n)}</span><MoveClass c={m.c} /></span>
+            <strong>{n(m.n)}</strong>
+            <span className="clamp">{n(m.d)}</span>
+            <span className="move-nums">
+              <span><b>{m.p ?? '—'}</b> {t('col.power')}</span>
+              <span><b>{m.a ?? '—'}</b> {t('col.accuracy')}</span>
+              <span><b>{m.pp ?? '—'}</b> {t('col.pp')}</span>
+            </span>
+          </Link>
+        ))}
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -135,24 +119,29 @@ export function MovePage({ id }: { id: number }) {
   if (!m) return <div className="page narrow center"><p>{t('mv.notFound')}</p><Link to="/moves" className="btn">{t('nav.moves')}</Link></div>;
   const entry = db.search.find(e => e.kind === 'm' && e.id === id);
   const tm = m.tm ? db.items.get(m.tm) : undefined;
+  // Lo ilustra uno de los que lo aprenden, mejor si es de su mismo tipo
+  const all = learners ? [...learners.values()].flat().map(l => l.p) : [];
+  const same = all.filter(p => p.t.includes(m.t));
+  const [star] = showcase(db, same.length ? same : all, 1);
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/moves">{t('nav.moves')}</Link> / <Link to={`/moves?type=${m.t}`}>{n(db.meta.types[m.t - 1].n)}</Link></p>
-      <div className={`card detail-head move-head t-${typeSlug(m.t)}`}>
-        <div>
-          <h1>{n(m.n)}</h1>
-          <NameTriple names={m.n} pinyin={entry?.pinyin} />
-        </div>
-      </div>
+    <div className={`toned t-${typeSlug(m.t)}`}>
+      <Cover names={m.n} name={n(m.n)} tone={`t-${typeSlug(m.t)}`} art={star && <Artwork key={star.id} id={star.id} eager />}
+        crumb={<><Link to="/moves">{t('nav.moves')}</Link> / <Link to={`/moves?type=${m.t}`}>{n(db.meta.types[m.t - 1].n)}</Link></>}
+        side={
+          <dl className="cover-nums">
+            <div><dd>{m.p ?? '—'}</dd><dt>{t('col.power')}</dt></div>
+            <div><dd>{m.a ?? '—'}</dd><dt>{t('col.accuracy')}</dt></div>
+            <div><dd>{m.pp ?? '—'}</dd><dt>{t('col.pp')}</dt></div>
+          </dl>
+        }>
+        <div className="tags"><Types ids={[m.t]} /><MoveClass c={m.c} /></div>
+      </Cover>
+      <div className="page">
+      <NameTriple names={m.n} pinyin={entry?.pinyin} />
       <Section title={t('col.description')}>
         <Desc text={m.d} src={m.src} />
         <dl className="facts">
-          <div><dt>{t('col.type')}</dt><dd><TypeBadge id={m.t} /></dd></div>
-          <div><dt>{t('col.class')}</dt><dd><MoveClass c={m.c} /></dd></div>
-          <div><dt>{t('col.power')}</dt><dd>{m.p ?? '—'}</dd></div>
-          <div><dt>{t('col.accuracy')}</dt><dd>{m.a ?? '—'}</dd></div>
-          <div><dt>{t('col.pp')}</dt><dd>{m.pp ?? '—'}</dd></div>
           <div><dt>{t('col.priority')}</dt><dd>{m.pr > 0 ? '+' + m.pr : m.pr}</dd></div>
           {m.ec != null && <div><dt>{t('mv.effectChance')}</dt><dd>{m.ec}%</dd></div>}
           <div><dt>{t('pk.generation')}</dt><dd>{n(db.meta.generations[m.gen - 1]?.n)}</dd></div>
@@ -176,6 +165,7 @@ export function MovePage({ id }: { id: number }) {
           </>
         )}
       </Section>
+      </div>
     </div>
   );
 }

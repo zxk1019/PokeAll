@@ -14,7 +14,7 @@ const TOOLS: LinkCard[] = [
 export function ToolsPage() {
   const { t } = useI18n();
   return (
-    <div className="page">
+    <div className="page hub">
       <h1>{t('nav.tools')}</h1>
       <LinkCards list={TOOLS} />
     </div>

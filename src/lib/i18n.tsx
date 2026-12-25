@@ -248,6 +248,7 @@ const es = {
   'ty.seeMoves': 'Ver movimientos de este tipo',
 
   'nat.hint': 'La naturaleza sube un 10% una estadística y baja otra un 10%. Las neutras no cambian nada.',
+  'nat.all': 'Las 25 naturalezas',
   'nat.up': 'Sube', 'nat.down': 'Baja', 'nat.likes': 'Le gusta', 'nat.hates': 'No le gusta', 'nat.neutral': 'Neutra',
 
   'tr.title': 'Traductor de nombres',
@@ -707,6 +708,7 @@ const en: Record<Key, string> = {
   'ty.seeMoves': 'See moves of this type',
 
   'nat.hint': 'A Nature raises one stat by 10% and lowers another by 10%. Neutral ones change nothing.',
+  'nat.all': 'All 25 natures',
   'nat.up': 'Raises', 'nat.down': 'Lowers', 'nat.likes': 'Likes', 'nat.hates': 'Dislikes', 'nat.neutral': 'Neutral',
 
   'tr.title': 'Name translator',
@@ -1164,6 +1166,7 @@ const zh: Record<Key, string> = {
   'ty.seeMoves': '查看该属性的招式',
 
   'nat.hint': '性格会让一项能力提升10%，另一项降低10%。中性性格没有影响。',
+  'nat.all': '全部25种性格',
   'nat.up': '提升', 'nat.down': '降低', 'nat.likes': '喜欢的口味', 'nat.hates': '讨厌的口味', 'nat.neutral': '无影响',
 
   'tr.title': '名称翻译',

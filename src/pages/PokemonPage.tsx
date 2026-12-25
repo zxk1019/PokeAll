@@ -6,7 +6,7 @@ import { useSpeech } from '../lib/speech';
 import { useTeam } from '../lib/storage';
 import { cryUrl, defensiveChart, dexNumber, formatHeight, formatWeight, multLabel, statColor, toneStyle, total } from '../lib/pokemon';
 import { Stage } from '../components/Stage';
-import { Desc, FavButton, ItemIcon, NameTriple, Section, SpeakButton, speechOf, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
+import { Desc, FavButton, ItemIcon, NameTriple, Section, SpeakButton, speechOf, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { EvolutionTree } from '../components/Evolution';
 import { Learnset } from '../components/Learnset';
 
@@ -35,16 +35,18 @@ export function Weaknesses({ db, types }: { db: Db; types: number[] }) {
   const chart = defensiveChart(db.meta, types);
   const groups = [4, 2, 0.5, 0.25, 0].map(m => ({ m, types: chart.filter(c => c.mult === m).map(c => c.type) })).filter(g => g.types.length);
   return (
-    <div className="weak-groups">
-      {groups.map(g => (
-        <div key={g.m} className={'weak-row m' + String(g.m).replace('.', '')}>
-          <span className="mult">×{multLabel(g.m)}</span>
-          <span className="weak-label">{t(g.m > 1 ? 'ty.weakTo' : g.m > 0 ? 'ty.resists' : 'ty.immune')}</span>
-          <span className="types">{g.types.map(id => <TypeBadge key={id} id={id} small />)}</span>
-        </div>
-      ))}
+    <>
+      <div className="weak-groups">
+        {groups.map(g => (
+          <div key={g.m} className={'weak-col m' + String(g.m).replace('.', '')}>
+            <span className="mult">×{multLabel(g.m)}</span>
+            <span className="weak-label">{t(g.m > 1 ? 'ty.weakTo' : g.m > 0 ? 'ty.resists' : 'ty.immune')}</span>
+            <span className="types">{g.types.map(id => <TypeBadge key={id} id={id} />)}</span>
+          </div>
+        ))}
+      </div>
       <p className="muted small">{t('pk.weakNote')}</p>
-    </div>
+    </>
   );
 }
 
@@ -123,8 +125,8 @@ export function PokemonPage({ id }: { id: number }) {
             {sp.forms.map(fid => {
               const f = db.pokemon.get(fid)!;
               return (
-                <Link key={fid} to={`/pokemon/${fid}`} className={'form-chip' + (fid === p.id ? ' active' : '')} aria-current={fid === p.id ? 'page' : undefined}>
-                  <Sprite id={fid} size={48} />
+                <Link key={fid} to={`/pokemon/${fid}`} className={'form-tile' + (fid === p.id ? ' active' : '')} style={toneStyle(f)} aria-current={fid === p.id ? 'page' : undefined}>
+                  <Thumb id={fid} size={104} />
                   <span>{formLabel(f)}</span>
                 </Link>
               );
@@ -133,12 +135,10 @@ export function PokemonPage({ id }: { id: number }) {
         </Section>
       )}
 
-      <div className="two-col">
-        <Section title={t('pk.description')}>
-          <Desc text={sp.d} src={sp.src} />
-        </Section>
-        <Section title={t('pk.data')}>
-          <dl className="facts">
+      <div className="about">
+        <section className="quote" aria-label={t('pk.description')}><Desc text={sp.d} src={sp.src} /></section>
+        <section aria-label={t('pk.data')}>
+          <dl className="facts big-facts">
             <div><dt>{t('pk.height')}</dt><dd>{formatHeight(p.h)}</dd></div>
             <div><dt>{t('pk.weight')}</dt><dd>{formatWeight(p.w)}</dd></div>
             <div><dt>{t('pk.gender')}</dt><dd>{gender}</dd></div>
@@ -148,7 +148,7 @@ export function PokemonPage({ id }: { id: number }) {
             <div><dt>{t('pk.ev')}</dt><dd>{evs || '—'}</dd></div>
             <div><dt>{t('pk.generation')}</dt><dd><Link to={`/pokedex?gen=${p.gen}`}>{n(db.meta.generations[p.gen - 1]?.n)}</Link></dd></div>
           </dl>
-        </Section>
+        </section>
       </div>
 
       <Section title={t('pk.abilities')}>

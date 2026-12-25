@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDb, type Pokemon } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
-import { Link } from '../../lib/router';
 import { useStored } from '../../lib/storage';
 import { effectiveness, multLabel, randomInt } from '../../lib/pokemon';
+import { Arena, focusHere } from '../../components/Hero';
 import { Artwork, Status, TypeBadge, Types } from '../../components/ui';
 
 // Respuestas posibles: el multiplicador de daño de un tipo contra los tipos del Pokémon (sin contar habilidades)
@@ -51,27 +51,12 @@ export function TypeQuizPage() {
   const next = () => { setRound(newRound()); setPicked(null); };
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/games">{t('nav.games')}</Link></p>
-      <h1>{t('tq.title')}</h1>
-      <div className="card quiz">
-        <div className="quiz-score">
-          <span>{t('quiz.streak')}: <strong>{streak}</strong></span>
-          <span>{t('quiz.best')}: <strong>{best}</strong></span>
-        </div>
-        <div className="tq-matchup">
-          <div className="tq-side">
-            <span className="muted small">{t('tq.attack')}</span>
-            <TypeBadge id={round.attack} link={false} />
-          </div>
-          <span className="tq-arrow" aria-hidden>→</span>
-          <div className="tq-side">
-            <Artwork id={round.p.id} size={130} alt={n(round.p.n)} />
-            <strong>{n(round.p.n)}</strong>
-            <Types ids={round.p.t} small link={false} />
-          </div>
-        </div>
-        <p className="hl-question">{t('tq.question')}</p>
+    <Arena title={t('tq.title')} tone={round.p} score={[['quiz.streak', streak], ['quiz.best', best]]}>
+      <div className="arena-art" key={round.p.id}><Artwork id={round.p.id} size={475} alt={n(round.p.n)} eager /></div>
+      <div className="arena-panel">
+        <p className="tq-line">{t('tq.attack')} <TypeBadge id={round.attack} link={false} /></p>
+        <p className="tq-line"><strong>{n(round.p.n)}</strong> <Types ids={round.p.t} link={false} /></p>
+        <h2>{t('tq.question')}</h2>
         <div className="tq-answers">
           {ANSWERS.map(m => {
             const cls = 'btn tq-answer' + (picked !== null ? (m === answer ? ' right' : m === picked ? ' wrong' : '') : '');
@@ -79,15 +64,15 @@ export function TypeQuizPage() {
           })}
         </div>
         {picked !== null && (
-          <div className="quiz-result">
-            <p className={picked === answer ? 'good' : 'bad'}>
+          <div className="tq-end">
+            <p className={'verdict ' + (picked === answer ? 'good' : 'bad')} role="status">
               {picked === answer ? t('quiz.correct') : t('tq.itWas', { x: '×' + multLabel(answer) })}
             </p>
-            <button className="btn primary" onClick={next} autoFocus>{t('quiz.next')} →</button>
+            <button className="btn primary" onClick={next} ref={focusHere}>{t('quiz.next')}</button>
           </div>
         )}
-        <p className="muted small">{t('tq.note')}</p>
+        <p className="small">{t('tq.note')}</p>
       </div>
-    </div>
+    </Arena>
   );
 }

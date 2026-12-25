@@ -5,7 +5,7 @@ import { LinkCards } from '../components/ui';
 export function DataPage() {
   const { t } = useI18n();
   return (
-    <div className="page">
+    <div className="page hub">
       <h1>{t('nav.data')}</h1>
       <LinkCards list={DATA_NAV} />
     </div>

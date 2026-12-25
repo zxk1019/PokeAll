@@ -2,7 +2,8 @@ import { useDb } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link, useLocation } from '../lib/router';
 import { KINDS, search } from '../lib/search';
-import { Section, Status } from '../components/ui';
+import { Page } from '../components/Hero';
+import { PokemonCard, Section, Status } from '../components/ui';
 import { EntryIcon, entryPath, SearchBox } from '../components/SearchBox';
 
 export function SearchPage() {
@@ -16,17 +17,14 @@ export function SearchPage() {
   const others = (l: Partial<Record<string, string>>) => (['zh', 'en', 'es'] as const).filter(x => x !== lang && l[x]).map(x => l[x]).join(' · ');
 
   return (
-    <div className="page">
-      <h1>{t('search.title', { q })}</h1>
-      <SearchBox big />
-      <p className="muted small">{t('search.hint')}</p>
+    <Page title={t('search.title', { q })} mon={results.find(e => e.kind === 'p')?.id ?? 201} hint={t('search.hint')} head={<SearchBox big />}>
       {results.length === 0 && <p className="empty">{t('search.noResults')}</p>}
       {KINDS.map(k => {
         const group = results.filter(e => e.kind === k);
         if (!group.length) return null;
         return (
           <Section key={k} title={<>{t(`kind.${k}` as Key)} <span className="muted small">({group.length})</span></>}>
-            <ul className="row-list">
+            {k === 'p' ? <div className="poke-grid">{group.map(e => { const p = db.pokemon.get(e.id); return p && <PokemonCard key={e.id} p={p} />; })}</div> : <ul className="row-list">
               {group.map(e => (
                 <li key={e.id}>
                   <Link to={entryPath(e)} className="row-link">
@@ -38,10 +36,10 @@ export function SearchPage() {
                   </Link>
                 </li>
               ))}
-            </ul>
+            </ul>}
           </Section>
         );
       })}
-    </div>
+    </Page>
   );
 }

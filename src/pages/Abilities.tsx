@@ -3,7 +3,9 @@ import { useAbilityEffects, useDb, type AbilityEffect } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
-import { Chips, Desc, NameTriple, PokemonChip, Section, SourceLink, Status } from '../components/ui';
+import { showcase, toneStyle } from '../lib/pokemon';
+import { Cover, Page } from '../components/Hero';
+import { Artwork, Chips, Desc, NameTriple, PokemonChip, Section, SourceLink, Status, Thumb } from '../components/ui';
 
 export function AbilitiesPage() {
   const { data: db, error } = useDb();
@@ -24,9 +26,8 @@ export function AbilitiesPage() {
   if (!db) return <Status error={error} />;
 
   return (
-    <div className="page">
-      <h1>{t('nav.abilities')}</h1>
-      <div className="filters card">
+    <Page title={t('nav.abilities')} mon={132} head={
+      <div className="filters">
         <input type="search" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ab.filter')} aria-label={t('ab.filter')} />
         <div className="filter-row">
           <span className="filter-label">{t('dex.gen')}</span>
@@ -38,27 +39,24 @@ export function AbilitiesPage() {
           {(q || gen || ex) && <a className="link-btn" href="#/abilities">{t('clear')}</a>}
         </div>
       </div>
+    }>
       <p className="muted count">{t('ab.count', { n: list.length })}</p>
-      <ul className="row-list">
+      <div className="ability-grid">
         {list.map(a => {
           const holders = db.abilityHolders.get(a.id) ?? [];
           const species = new Set(holders.map(h => h.p.sp)).size;
+          const stars = showcase(db, holders.map(h => h.p), 3);
           return (
-            <li key={a.id}>
-              <Link to={`/ability/${a.id}`} className="row-link">
-                <span className="row-main">
-                  <span className="row-title">
-                    {n(a.n)} {a.ex && <span className="tag gold">★ {t(`ab.ex.${a.ex}` as Key)}</span>}
-                  </span>
-                  <span className="row-sub">{n(a.d)}</span>
-                </span>
-                <span className="row-side muted small">{species} {t('col.pokemon')}</span>
-              </Link>
-            </li>
+            <Link key={a.id} to={`/ability/${a.id}`} className="tile ability-tile" style={toneStyle(stars[0])}>
+              <span className="trio">{stars.map(p => <Thumb key={p.id} id={p.id} size={120} />)}</span>
+              <strong>{a.ex && <span title={t(`ab.ex.${a.ex}` as Key)}>★ </span>}{n(a.n)}</strong>
+              <span className="clamp">{n(a.d)}</span>
+              <span>{species} {t('col.pokemon')}</span>
+            </Link>
           );
         })}
-      </ul>
-    </div>
+      </div>
+    </Page>
   );
 }
 
@@ -72,21 +70,24 @@ export function AbilityPage({ id }: { id: number }) {
   const normal = holders.filter(h => !h.hidden);
   const hidden = holders.filter(h => h.hidden);
   const entry = db.search.find(e => e.kind === 'a' && e.id === id);
+  const stars = showcase(db, holders.map(h => h.p), 3);
 
   return (
-    <div className="page narrow">
-      <p className="breadcrumb"><Link to="/abilities">{t('nav.abilities')}</Link></p>
-      <div className="card detail-head">
-        <div>
-          <h1>{n(a.n)} {a.ex && <span className="tag gold big-tag">★ {t(`ab.ex.${a.ex}` as Key)}</span>}</h1>
-          <NameTriple names={a.n} pinyin={entry?.pinyin} />
-        </div>
-      </div>
+    <div className="toned" style={toneStyle(stars[0])}>
+      <Cover names={a.n} name={n(a.n)} art={<span className="trio">{stars.map(p => <Artwork key={p.id} id={p.id} eager />)}</span>}
+        crumb={<Link to="/abilities">{t('nav.abilities')}</Link>}
+        side={
+          <dl className="cover-nums">
+            <div><dd>{new Set(holders.map(h => h.p.sp)).size}</dd><dt>{t('col.pokemon')}</dt></div>
+            <div><dd>{a.gen}</dd><dt>{t('pk.generation')}</dt></div>
+          </dl>
+        }>
+        {a.ex && <div className="tags"><span className="tag">★ {t(`ab.ex.${a.ex}` as Key)}</span></div>}
+      </Cover>
+      <div className="page">
+      <NameTriple names={a.n} pinyin={entry?.pinyin} />
       <Section title={t('col.description')}>
         <Desc text={a.d} src={a.src} />
-        <dl className="facts">
-          <div><dt>{t('pk.generation')}</dt><dd>{n(db.meta.generations[a.gen - 1]?.n)}</dd></div>
-        </dl>
         {a.ex && <p className="note gold-note">★ {t(`ab.ex.${a.ex}.long` as Key)}</p>}
       </Section>
       <Section title={t('ab.effect')}>
@@ -107,6 +108,7 @@ export function AbilityPage({ id }: { id: number }) {
           </>
         )}
       </Section>
+      </div>
     </div>
   );
 }

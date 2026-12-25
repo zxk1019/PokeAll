@@ -3,9 +3,10 @@ import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link, navigate, useLocation } from '../lib/router';
 import { TEAM_SIZE, useTeam } from '../lib/storage';
-import { effectiveness, multLabel } from '../lib/pokemon';
+import { effectiveness, multLabel, toneStyle } from '../lib/pokemon';
 import { speciesName, toShowdown, useCalc } from '../lib/calc';
-import { CopyNamesButton, Section, Sprite, Status, TypeBadge, Types } from '../components/ui';
+import { Page } from '../components/Hero';
+import { CopyNamesButton, Section, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { SetEditor } from '../components/SetEditor';
 
@@ -84,20 +85,13 @@ export function TeamPage() {
   const uncovered = db.meta.types.filter(d => !covered.includes(d));
 
   return (
-    <div className="page">
-      <h1>{t('team.title')}</h1>
-      <p className="muted">{t('team.hint')}</p>
-
+    <Page title={t('team.title')} mon={members[0]?.id ?? 149} hint={t('team.hint')} head={!viewingShared && team.length < TEAM_SIZE && (
+      <div className="picker"><SearchBox kinds={['p']} placeholder={t('team.add')} onPick={e => add(e.id)} /></div>
+    )}>
       {viewingShared && (
         <div className="note card">
           {t('team.shared')}{' '}
           <button className="btn primary" onClick={() => { setTeam(sharedIds); navigate('/team', true); }}>{t('team.load')}</button>
-        </div>
-      )}
-
-      {!viewingShared && team.length < TEAM_SIZE && (
-        <div className="picker">
-          <SearchBox kinds={['p']} placeholder={t('team.add')} onPick={e => add(e.id)} />
         </div>
       )}
 
@@ -106,14 +100,14 @@ export function TeamPage() {
           const p = members[i];
           // Un hueco vacío lleva al buscador de arriba
           if (!p) return viewingShared
-            ? <div key={i} className="team-slot empty" aria-hidden>+</div>
-            : <button key={i} type="button" className="team-slot empty" aria-label={t('team.add')} onClick={() => document.querySelector<HTMLInputElement>('.picker input')?.focus()}>+</button>;
+            ? <div key={i} className="slab empty" aria-hidden>+</div>
+            : <button key={i} type="button" className="slab empty" aria-label={t('team.add')} onClick={() => document.querySelector<HTMLInputElement>('.picker input')?.focus()}>+</button>;
           return (
-            <div key={i} className="team-slot card">
+            <div key={i} className="slab" style={toneStyle(p)}>
               {!viewingShared && <button className="slot-remove" onClick={() => remove(i)} aria-label={`✕ ${n(p.n)}`}>✕</button>}
-              <Link to={`/pokemon/${p.id}`} className="slot-link">
-                <Sprite id={p.id} size={80} />
-                <span className="poke-name">{n(p.n)}</span>
+              <Link to={`/pokemon/${p.id}`} className="slab-mon">
+                <Thumb id={p.id} size={190} />
+                <strong>{n(p.n)}</strong>
               </Link>
               <Types ids={p.t} small />
             </div>
@@ -140,7 +134,7 @@ export function TeamPage() {
                 <thead>
                   <tr>
                     <th />
-                    {members.map((p, i) => <th key={i} title={n(p.n)}><Sprite id={p.id} size={40} /></th>)}
+                    {members.map((p, i) => <th key={i} title={n(p.n)}><Thumb id={p.id} size={52} /></th>)}
                     <th className="num">{t('team.weak')}</th>
                     <th className="num">{t('team.resist')}</th>
                   </tr>
@@ -161,13 +155,13 @@ export function TeamPage() {
 
           <Section title={t('team.offense')}>
             <p className="muted small">{t('team.offenseHint')}</p>
-            <h3>{t('team.covered')} ({covered.length}/18)</h3>
-            <div className="types">{covered.map(ty => <TypeBadge key={ty.id} id={ty.id} small />)}</div>
-            <h3>{t('team.uncovered')} ({uncovered.length})</h3>
-            <div className="types">{uncovered.length ? uncovered.map(ty => <TypeBadge key={ty.id} id={ty.id} small />) : <span className="muted">{t('none')}</span>}</div>
+            <div className="weak-groups">
+            <div className="weak-col m05"><span className="mult">{covered.length}/18</span><span className="weak-label">{t('team.covered')}</span><span className="types">{covered.map(ty => <TypeBadge key={ty.id} id={ty.id} />)}</span></div>
+            {uncovered.length > 0 && <div className="weak-col m2"><span className="mult">{uncovered.length}</span><span className="weak-label">{t('team.uncovered')}</span><span className="types">{uncovered.map(ty => <TypeBadge key={ty.id} id={ty.id} />)}</span></div>}
+            </div>
           </Section>
         </>
       )}
-    </div>
+    </Page>
   );
 }

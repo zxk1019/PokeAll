@@ -5,8 +5,9 @@ import { useDb, type Db, type Move } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { useStored, useTeam, type PokeSet } from '../lib/storage';
 import { moveName, speciesName, toCalcPokemon, useCalc, withDefaults, type Calc } from '../lib/calc';
-import { typeSlug } from '../lib/pokemon';
-import { Section, Sprite, Status, Types } from '../components/ui';
+import { toneStyle, typeSlug } from '../lib/pokemon';
+import { Page } from '../components/Hero';
+import { Section, Status, Thumb, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { SetEditor } from '../components/SetEditor';
 
@@ -34,10 +35,7 @@ export function CalcPage() {
   const upd = (patch: Partial<State>) => setState({ ...state, ...patch });
 
   return (
-    <div className="page">
-      <h1>⚔ {t('calc.title')}</h1>
-      <p className="muted">{t('calc.hint')}</p>
-
+    <Page title={t('calc.title')} mon={state.a.id ?? 448} back="/tools" hint={t('calc.hint')}>
       {/* Resultados arriba, como en Showdown: se ven sin bajar hasta el final de los formularios */}
       <Results calc={calc} state={state} atk={state.a} def={state.b} />
       <Results calc={calc} state={state} atk={state.b} def={state.a} />
@@ -68,7 +66,7 @@ export function CalcPage() {
           </label>
         </div>
       </Section>
-    </div>
+    </Page>
   );
 }
 
@@ -82,7 +80,7 @@ function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string;
   const statName = (i: number) => t(`stat.${i}` as 'stat.0');
 
   return (
-    <section className="card calc-side">
+    <section className="slab calc-side" style={toneStyle(p)}>
       <h2>{label}</h2>
       <SearchBox kinds={['p']} placeholder={t('calc.pick')} onPick={e => set({ id: e.id, set: {}, tera: false })} />
       {team.length > 0 && (
@@ -90,7 +88,7 @@ function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string;
           <span className="muted small">{t('calc.fromTeam')}</span>
           {team.map((id, i) => (
             <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} onClick={() => set({ id, set: sets[i], tera: false })}>
-              <Sprite id={id} size={36} />
+              <Thumb id={id} size={44} />
             </button>
           ))}
         </div>
@@ -98,8 +96,8 @@ function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string;
       {p && (
         <>
           <div className="calc-mon">
-            <Sprite id={p.id} size={64} />
-            <div><strong>{n(p.n)}</strong><Types ids={p.t} small /></div>
+            <Thumb id={p.id} size={170} />
+            <div><strong>{n(p.n)}</strong><Types ids={p.t} /></div>
           </div>
           {speciesName(calc, db, p) === null ? <p className="note">{t('set.unsupported')}</p> : (
             <>
@@ -193,7 +191,7 @@ function Results({ calc, state, atk, def }: { calc: Calc; state: State; atk: Sid
             {r.hp === undefined || r.lo === undefined || r.hi === undefined ? <span className="muted">{t('calc.notSupported')}</span> : r.hi === 0 ? <span className="muted">{t('calc.noDamage')}</span> : (
               <>
                 <span className="calc-pct">{pct(r.lo, r.hp)} – {pct(r.hi, r.hp)}%</span>
-                <span className="calc-bar" aria-hidden><span style={{ width: Math.min(100, r.hi / r.hp * 100) + '%' }} /></span>
+                <span className="calc-bar" aria-hidden><span className="maybe" style={{ width: Math.min(100, r.hi / r.hp * 100) + '%' }} /><span style={{ width: Math.min(100, r.lo / r.hp * 100) + '%' }} /></span>
                 <span className="muted small">{r.lo}–{r.hi} / {r.hp} HP</span>
                 <span className="calc-ko">
                   {koText(r.ko)}
