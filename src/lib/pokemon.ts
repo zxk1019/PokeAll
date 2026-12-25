@@ -1,10 +1,13 @@
 // Funciones de ayuda: imágenes, tabla de tipos y formatos.
+import type { CSSProperties } from 'react';
 import type { Db, Meta, Pokemon } from './data';
 
 const SPR = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
 
 export const spriteUrl = (id: number, shiny = false) => `${SPR}/pokemon/${shiny ? 'shiny/' : ''}${id}.png`;
 export const artworkUrl = (id: number, shiny = false) => `${SPR}/pokemon/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`;
+/** Miniatura propia de la ilustracion oficial (scripts/art.mjs) */
+export const thumbUrl = (id: number) => `${import.meta.env.BASE_URL}thumbs/${id}.webp`;
 export const itemSpriteUrl = (slug: string) => `${SPR}/items/${slug}.png`;
 export const cryUrl = (id: number) => `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`;
 
@@ -23,6 +26,11 @@ export function effectiveness(meta: Meta, attack: number, defend: number[]): num
 export function defensiveChart(meta: Meta, defend: number[]): { type: number; mult: number }[] {
   return meta.types.map(t => ({ type: t.id, mult: effectiveness(meta, t.id, defend) }));
 }
+
+/** Color propio de cada Pokemon: --h (tono) y --c (viveza) para usarlos en CSS */
+export const toneStyle = (p: Pokemon | undefined) => (p ? { '--h': p.tone[0], '--c': p.tone[1] } as CSSProperties : undefined);
+/** La persona prefiere pocas animaciones */
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const dexNumber = (n: number) => '#' + String(n).padStart(4, '0');
 export const formatHeight = (dm: number) => (dm / 10).toFixed(1) + ' m';

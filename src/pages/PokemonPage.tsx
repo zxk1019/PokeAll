@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useDb, useLearnsets, type Db, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
-import { Link } from '../lib/router';
+import { Link, navigate } from '../lib/router';
 import { useSpeech } from '../lib/speech';
 import { useTeam } from '../lib/storage';
-import { cryUrl, defensiveChart, dexNumber, formatHeight, formatWeight, multLabel, statColor, total } from '../lib/pokemon';
-import { Artwork, Desc, FavButton, ItemIcon, NameTriple, Section, SpeakButton, speechOf, Sprite, Status, TypeBadge, Types } from '../components/ui';
+import { cryUrl, defensiveChart, dexNumber, formatHeight, formatWeight, multLabel, statColor, toneStyle, total } from '../lib/pokemon';
+import { Stage } from '../components/Stage';
+import { Desc, FavButton, ItemIcon, NameTriple, Section, SpeakButton, speechOf, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { EvolutionTree } from '../components/Evolution';
 import { Learnset } from '../components/Learnset';
 
@@ -77,23 +78,12 @@ export function PokemonPage({ id }: { id: number }) {
   const playCry = () => { new Audio(cryUrl(p.id)).play().catch(() => new Audio(cryUrl(p.sp)).play().catch(() => {})); };
 
   return (
-    <div className="page">
-      <nav className="prev-next" aria-label="Pokémon">
-        {prev ? <Link to={`/pokemon/${prev.id}`}>← {dexNumber(prev.id)} {n(prev.n)}</Link> : <span />}
-        {next ? <Link to={`/pokemon/${next.id}`}>{n(next.n)} {dexNumber(next.id)} →</Link> : <span />}
-      </nav>
-
-      <div className="poke-head card">
-        <div className="poke-art">
-          <Artwork id={p.id} shiny={shiny} alt={n(p.n)} />
-          <div className="seg" role="group">
-            <button className={!shiny ? 'active' : ''} aria-pressed={!shiny} onClick={() => setShiny(false)}>{t('pk.normal')}</button>
-            <button className={shiny ? 'active' : ''} aria-pressed={shiny} onClick={() => setShiny(true)}>✨ {t('pk.shiny')}</button>
-          </div>
-        </div>
-        <div className="poke-info">
-          <span className="poke-num big">{dexNumber(p.sp)}</span>
-          <h1>{n(p.n)}</h1>
+    <div className="toned" style={toneStyle(p)}>
+      <Stage p={p} shiny={shiny} className="mon-stage" onStep={d => { const to = d > 0 ? next : prev; if (to) navigate(`/pokemon/${to.id}`); }}>
+        <div className="stage-facts">
+          <span className="poke-num">{dexNumber(p.sp)}</span>
+          <h1 className="sr-only">{n(p.n)}</h1>
+          <p className="second-name" lang="zh-Hans">{p.n.zh}</p>
           <p className="genus">{n(sp.g)}</p>
           <div className="tags">
             <Types ids={p.t} />
@@ -103,18 +93,29 @@ export function PokemonPage({ id }: { id: number }) {
             {p.mega && <span className="tag">{t('pk.mega')}</span>}
             {p.gmax && <span className="tag">{t('pk.gmax')}</span>}
           </div>
-          <div className="actions">
-            <FavButton id={p.id} />
-            <button className="btn" onClick={playCry}>🔊 {t('pk.cry')}</button>
-            <SpeakButton speech={speech} onSay={() => speech.say(speechOf(p, sp, nl))} />
-            <button className="btn" disabled={team.has(p.id) || team.isFull} onClick={() => team.add(p.id)}>
-              ⬡ {team.has(p.id) ? t('pk.inTeam') : team.isFull ? t('pk.teamFull') : t('pk.addTeam')}
-            </button>
-            <Link className="btn" to={`/compare?ids=${p.id}`}>⇄ {t('pk.compare')}</Link>
-          </div>
-          <NameTriple names={p.n} pinyin={entry?.pinyin} />
         </div>
+        <div className="stage-stats"><StatBars p={p} /></div>
+        <nav className="prev-next" aria-label="Pokémon">
+          {prev ? <Link to={`/pokemon/${prev.id}`} aria-label={`${t('pk.prev')}: ${n(prev.n)}`}>← <Thumb id={prev.forms[0]} size={44} /><span>{dexNumber(prev.id)} {n(prev.n)}</span></Link> : <span />}
+          <div className="seg" role="group">
+            <button className={!shiny ? 'active' : ''} aria-pressed={!shiny} onClick={() => setShiny(false)}>{t('pk.normal')}</button>
+            <button className={shiny ? 'active' : ''} aria-pressed={shiny} onClick={() => setShiny(true)}>{t('pk.shiny')}</button>
+          </div>
+          {next ? <Link to={`/pokemon/${next.id}`} aria-label={`${t('pk.next')}: ${n(next.n)}`}><span>{n(next.n)} {dexNumber(next.id)}</span><Thumb id={next.forms[0]} size={44} /> →</Link> : <span />}
+        </nav>
+      </Stage>
+
+      <div className="page">
+      <div className="actions">
+        <FavButton id={p.id} />
+        <button className="btn" onClick={playCry}>🔊 {t('pk.cry')}</button>
+        <SpeakButton speech={speech} onSay={() => speech.say(speechOf(p, sp, nl))} />
+        <button className="btn" disabled={team.has(p.id) || team.isFull} onClick={() => team.add(p.id)}>
+          ⬡ {team.has(p.id) ? t('pk.inTeam') : team.isFull ? t('pk.teamFull') : t('pk.addTeam')}
+        </button>
+        <Link className="btn" to={`/compare?ids=${p.id}`}>⇄ {t('pk.compare')}</Link>
       </div>
+      <NameTriple names={p.n} pinyin={entry?.pinyin} />
 
       {sp.forms.length > 1 && (
         <Section title={t('pk.forms')}>
@@ -171,14 +172,9 @@ export function PokemonPage({ id }: { id: number }) {
         </ul>
       </Section>
 
-      <div className="two-col">
-        <Section title={t('pk.stats')}>
-          <StatBars p={p} />
-        </Section>
-        <Section title={t('pk.weaknesses')}>
-          <Weaknesses db={db} types={p.t} />
-        </Section>
-      </div>
+      <Section title={t('pk.weaknesses')}>
+        <Weaknesses db={db} types={p.t} />
+      </Section>
 
       <Section title={t('pk.evolution')}>
         <EvolutionTree db={db} speciesId={p.sp} current={p.id} />
@@ -198,6 +194,7 @@ export function PokemonPage({ id }: { id: number }) {
       <Section title={t('pk.moves')}>
         {learnsets ? <Learnset db={db} p={p} learnsets={learnsets} /> : <Status />}
       </Section>
+      </div>
     </div>
   );
 }

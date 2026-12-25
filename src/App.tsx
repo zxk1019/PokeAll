@@ -14,6 +14,7 @@ import { TranslatorPage } from './pages/Translator';
 import { ComparePage } from './pages/Compare';
 import { TeamPage } from './pages/Team';
 import { CalcPage } from './pages/Calc';
+import { DataPage } from './pages/Data';
 import { ToolsPage } from './pages/Tools';
 import { SpeedPage } from './pages/Speed';
 import { CatchPage } from './pages/Catch';
@@ -26,6 +27,7 @@ import { TypeQuizPage } from './pages/games/TypeQuiz';
 import { DailyPage } from './pages/games/Daily';
 import { GridPage } from './pages/games/Grid';
 import { TopTenPage } from './pages/games/TopTen';
+import { PackPage } from './pages/games/Pack';
 import { FavoritesPage } from './pages/Favorites';
 import { SearchPage } from './pages/SearchPage';
 
@@ -48,6 +50,7 @@ function Route() {
     case undefined: return <Home />;
     case 'pokedex': return <Pokedex />;
     case 'pokemon': return <PokemonPage id={id} />;
+    case 'data': return <DataPage />;
     case 'items': return <ItemsPage />;
     case 'item': return <ItemPage id={id} />;
     case 'abilities': return <AbilitiesPage />;
@@ -73,6 +76,7 @@ function Route() {
     case 'daily': return <DailyPage />;
     case 'grid': return <GridPage />;
     case 'top10': return <TopTenPage />;
+    case 'pack': return <PackPage />;
     case 'favorites': return <FavoritesPage />;
     case 'search': return <SearchPage />;
     default: return <NotFound />;

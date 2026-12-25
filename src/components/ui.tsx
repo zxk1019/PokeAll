@@ -1,8 +1,9 @@
 // Piezas pequeñas que se usan en muchas páginas.
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactEventHandler, type ReactNode } from 'react';
 import type { L, Lang, Pokemon, Source, Species, Src } from '../lib/data';
 import { useI18n, LANGS, type Key } from '../lib/i18n';
-import { artworkUrl, defaultPokemon, dexNumber, itemSpriteUrl, spriteUrl, typeSlug } from '../lib/pokemon';
+import { artworkUrl, defaultPokemon, dexNumber, itemSpriteUrl, spriteUrl, thumbUrl, toneStyle, typeSlug } from '../lib/pokemon';
+import { flyTo } from '../lib/fly';
 import { Link } from '../lib/router';
 import { canSpeak, useSpeech, type Speech } from '../lib/speech';
 import { useFavorites } from '../lib/storage';
@@ -22,14 +23,14 @@ export function Status({ error }: { error?: string | null }) {
   return <div className="status" aria-live="polite"><span className="spinner" aria-hidden /> {t('loading')}</div>;
 }
 
-interface ImgProps { srcs: string[]; alt: string; className?: string; size?: number }
+interface ImgProps { srcs: string[]; alt: string; className?: string; size?: number; eager?: boolean; onLoad?: ReactEventHandler<HTMLImageElement> }
 
 /** Imagen que prueba varias URLs si la primera no existe. La key reinicia los intentos al cambiar de imagen. */
 function FallbackImg(props: ImgProps) {
   return <FallbackImgInner key={props.srcs.join('|')} {...props} />;
 }
 
-function FallbackImgInner({ srcs, alt, className, size }: ImgProps) {
+function FallbackImgInner({ srcs, alt, className, size, eager, onLoad }: ImgProps) {
   const [i, setI] = useState(0);
   if (i >= srcs.length) return <span className={'img-missing ' + (className ?? '')} style={{ width: size, height: size }} aria-hidden>?</span>;
   return (
@@ -40,7 +41,9 @@ function FallbackImgInner({ srcs, alt, className, size }: ImgProps) {
       className={className}
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
+      draggable={false}
+      onLoad={onLoad}
       decoding="async"
       crossOrigin="anonymous"
       onError={() => setI(i + 1)}
@@ -62,9 +65,15 @@ export function Sprite({ id, alt = '', size = 64, shiny = false, silhouette = fa
   return <FallbackImg srcs={srcs} alt={alt} size={size} className={'sprite' + (silhouette ? ' silhouette' : '')} />;
 }
 
-export function Artwork({ id, alt = '', shiny = false, silhouette = false, size = 280 }: { id: number; alt?: string; shiny?: boolean; silhouette?: boolean; size?: number }) {
+export function Artwork({ id, alt = '', shiny = false, silhouette = false, size = 280, eager, onLoad }: { id: number; alt?: string; shiny?: boolean; silhouette?: boolean; size?: number } & Pick<ImgProps, 'eager' | 'onLoad'>) {
   const srcs = useImageIds(id).flatMap(i => [artworkUrl(i, shiny), spriteUrl(i, shiny)]);
-  return <FallbackImg srcs={srcs} alt={alt} size={size} className={'artwork' + (silhouette ? ' silhouette' : '')} />;
+  return <FallbackImg srcs={srcs} alt={alt} size={size} eager={eager} onLoad={onLoad} className={'artwork' + (silhouette ? ' silhouette' : '')} />;
+}
+
+/** La ilustracion en pequeño, para listas y casillas */
+export function Thumb({ id, alt = '', size = 176 }: { id: number; alt?: string; size?: number }) {
+  const srcs = useImageIds(id).flatMap(i => [thumbUrl(i), artworkUrl(i), spriteUrl(i)]);
+  return <FallbackImg srcs={srcs} alt={alt} size={size} className="thumb" />;
 }
 
 export function ItemIcon({ slug, size = 32 }: { slug: string; size?: number }) {
@@ -141,16 +150,18 @@ export function SpeakButton({ speech, onSay }: { speech: ReturnType<typeof useSp
   );
 }
 
-/** Tarjetas con enlaces (minijuegos y herramientas) */
-export function LinkCards({ list }: { list: { path: string; title: Key; desc: Key; icon: string }[] }) {
+/** Casillas grandes con enlaces (datos, minijuegos y herramientas). mon: el Pokemon que las ilustra y les da color */
+export type LinkCard = { path: string; title: Key; desc: Key; mon: number };
+export function LinkCards({ list }: { list: LinkCard[] }) {
   const { t } = useI18n();
+  const { data: db } = useDb();
   return (
-    <div className="section-grid">
+    <div className="link-grid">
       {list.map(g => (
-        <Link key={g.path} to={g.path} className="card section-card">
-          <span className="section-icon" aria-hidden>{g.icon}</span>
+        <Link key={g.path} to={g.path} className="tile link-tile" style={toneStyle(db?.pokemon.get(g.mon))}>
+          <Thumb id={g.mon} />
           <strong>{t(g.title)}</strong>
-          <span className="muted small">{t(g.desc)}</span>
+          <span>{t(g.desc)}</span>
         </Link>
       ))}
     </div>
@@ -231,15 +242,19 @@ export function Section({ title, children, id, aside }: { title: ReactNode; chil
 }
 
 export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: boolean }) {
-  const { n } = useI18n();
+  const { n, lang } = useI18n();
+  const { data: db } = useDb();
   const { isFav } = useFavorites();
   return (
-    <Link to={`/pokemon/${p.id}`} className="poke-card">
-      <Sprite id={p.id} size={72} alt="" />
-      <span className="poke-num">{dexNumber(p.sp)}</span>
-      <span className="poke-name">{n(p.n)}</span>
-      <Types ids={p.t} small link={false} />
-      {showFav && isFav(p.id) && <span className="fav-dot" aria-hidden>★</span>}
+    <Link to={`/pokemon/${p.id}`} className="tile" style={toneStyle(p)} onClick={e => flyTo(e, p.id)}>
+      <Thumb id={p.id} />
+      <span className="tile-top">
+        {dexNumber(p.sp)}
+        {p.t.map(id => <span key={id} className={`type-dot t-${typeSlug(id)}`} role="img" aria-label={n(db?.meta.types[id - 1]?.n)} title={n(db?.meta.types[id - 1]?.n)} />)}
+        {showFav && isFav(p.id) && <span aria-hidden>★</span>}
+      </span>
+      <strong>{n(p.n)}</strong>
+      <span lang={lang === 'zh' ? 'en' : 'zh-Hans'}>{lang === 'zh' ? p.n.en : p.n.zh}</span>
     </Link>
   );
 }

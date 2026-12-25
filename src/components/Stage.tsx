@@ -1,0 +1,90 @@
+// El escenario: un Pokemon a pantalla completa sobre su propio color, con el nombre gigante detras.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import type { Pokemon } from '../lib/data';
+import { useI18n } from '../lib/i18n';
+import { calm, thumbUrl, toneStyle } from '../lib/pokemon';
+import { Artwork } from './ui';
+
+/** La letra se estrecha o se ensancha para que cualquier nombre ocupe todo el ancho */
+function fit(el: HTMLElement) {
+  const probe = el.cloneNode(true) as HTMLElement;
+  probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;font-size:100px;transition:none';
+  el.parentElement!.append(probe);
+  const at = (w: number) => { probe.style.setProperty('--w', w + '%'); return probe.offsetWidth; };
+  const thin = at(50), wide = at(150), room = el.parentElement!.clientWidth * 0.95;
+  probe.remove();
+  const size = Math.min(window.innerHeight * 0.52, (room / thin) * 100);
+  const w = wide > thin ? 50 + ((room / size * 100 - thin) / (wide - thin)) * 100 : 100;
+  el.style.fontSize = size + 'px';
+  el.style.setProperty('--w', Math.max(50, Math.min(150, w)) + '%');
+}
+
+interface Props {
+  p: Pokemon;
+  shiny?: boolean;
+  className?: string;
+  /** Punto de la pantalla desde el que se extiende el color nuevo */
+  from?: [number, number];
+  /** Deslizar el dedo: 1 = siguiente, -1 = anterior */
+  onStep?: (d: 1 | -1) => void;
+  children: ReactNode;
+}
+
+export function Stage({ p, shiny, className = '', from, onStep, children }: Props) {
+  const { lang, n } = useI18n();
+  const box = useRef<HTMLElement>(null);
+  const name = useRef<HTMLDivElement>(null);
+  const swipe = useRef<number | null>(null);
+  // El color anterior se queda debajo mientras el nuevo lo va tapando
+  const [now, setNow] = useState<{ p: Pokemon; under: Pokemon | null }>({ p, under: null });
+  if (now.p !== p) setNow({ p, under: now.p });
+
+  // En chino el nombre va entero en los datos: la ilustracion taparia la letra del medio
+  const giant = lang === 'zh' ? p.n.en ?? n(p.n) : n(p.n);
+  useLayoutEffect(() => {
+    const el = name.current!;
+    const run = () => fit(el);
+    run();
+    document.fonts.ready.then(run);
+    window.addEventListener('resize', run);
+    return () => window.removeEventListener('resize', run);
+  }, [giant]);
+
+  // La cabecera es transparente arriba del todo; al bajar se pone el fondo para que se lea
+  useEffect(() => {
+    const root = document.documentElement;
+    const run = () => root.classList.toggle('over-stage', window.scrollY < 24);
+    run();
+    window.addEventListener('scroll', run, { passive: true });
+    return () => { window.removeEventListener('scroll', run); root.classList.remove('over-stage'); };
+  }, []);
+
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || calm) return;
+    box.current!.style.setProperty('--px', String((e.clientX / window.innerWidth - 0.5) * 2));
+    box.current!.style.setProperty('--py', String((e.clientY / window.innerHeight - 0.5) * 2));
+  };
+
+  return (
+    <section
+      ref={box}
+      className={'stage ' + className}
+      data-id={p.id}
+      style={{ ...toneStyle(p), '--x': from ? from[0] + 'px' : '50%', '--y': from ? from[1] + 'px' : '50%' } as CSSProperties}
+      onPointerMove={move}
+      onPointerDown={e => { swipe.current = (e.target as Element).closest('a, button') ? null : e.clientX; }}
+      onPointerUp={e => {
+        if (onStep && swipe.current !== null && Math.abs(e.clientX - swipe.current) > 60) onStep(e.clientX < swipe.current ? 1 : -1);
+        swipe.current = null;
+      }}
+    >
+      {now.under && <div className="flood" style={toneStyle(now.under)} />}
+      <div className={'flood' + (now.under ? ' new' : '')} key={p.id} />
+      <div className="giant" ref={name} lang="en" aria-hidden><span key={p.id}>{giant}</span></div>
+      <div className="big" key={`art${p.id}`} style={{ backgroundImage: `url(${thumbUrl(p.id)})` }}>
+        <Artwork id={p.id} shiny={shiny} alt={n(p.n)} size={475} eager onLoad={e => { e.currentTarget.parentElement!.style.backgroundImage = 'none'; }} />
+      </div>
+      {children}
+    </section>
+  );
+}

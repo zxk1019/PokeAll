@@ -13,6 +13,8 @@ export interface Pokemon {
   id: number; sp: number; slug: string; n: L; f?: L; def: 0 | 1; gen: number;
   t: number[]; s: number[]; ev: number[]; ab: [number, number][]; h: number; w: number;
   mega?: 1; gmax?: 1; battle?: 1; held?: number[];
+  /** [tono, viveza] de su ilustracion, de tones.json (scripts/art.mjs) */
+  tone: [number, number];
 }
 export interface Species {
   id: number; slug: string; n: L; g: L; gen: number; chain: number; forms: number[];
@@ -95,11 +97,13 @@ const byId = <T extends { id: number }>(list: T[]) => new Map(list.map(x => [x.i
 let dbPromise: Promise<Db> | null = null;
 export function loadDb(): Promise<Db> {
   dbPromise ??= (async () => {
-    const [meta, speciesList, pokemonList, abilityList, moveList, itemList, evolutions, searchRows] = await Promise.all([
+    const [meta, speciesList, pokemonList, abilityList, moveList, itemList, evolutions, searchRows, tones] = await Promise.all([
       loadJson<Meta>('meta'), loadJson<Species[]>('species'), loadJson<Pokemon[]>('pokemon'),
       loadJson<Ability[]>('abilities'), loadJson<Move[]>('moves'), loadJson<Item[]>('items'),
       loadJson<Record<string, EvoEdge[]>>('evolutions'), loadJson<SearchRow[]>('search'),
+      loadJson<Record<string, [number, number]>>('tones'),
     ]);
+    for (const p of pokemonList) p.tone = tones[p.id] ?? tones[speciesList[p.sp - 1].forms[0]] ?? [250, 0.012];
     const abilityHolders = new Map<number, { p: Pokemon; hidden: boolean }[]>();
     for (const p of pokemonList) for (const [aid, hidden] of p.ab) {
       if (!abilityHolders.has(aid)) abilityHolders.set(aid, []);

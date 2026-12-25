@@ -22,7 +22,7 @@ Web de información Pokémon en chino (simplificado), inglés y español. Se pue
 - **Probabilidad de captura**: qué Ball conviene según la vida, el estado, el nivel y la situación, con la fórmula de Escarlata y Púrpura.
 - **Comparador de tamaño**: hasta 5 Pokémon a escala al lado de una persona de tu altura.
 - **Copiar nombres**: en Equipo y Favoritos, un botón copia una tabla con los nombres en chino, pinyin, inglés y español para pegarla en Excel.
-- **Minijuegos**: «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos» «Pokémon secreto» (uno al día, el mismo para todos, con pistas), «Cuadrícula del día» (3×3 casillas con dos condiciones cada una) y «Tu top 10» (eliges entre dos hasta tener tus favoritos y guardas la imagen).
+- **Minijuegos**: «Sobre del día» (rasgas un sobre y salen 5 cartas, distintas cada día), «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos», «Pokémon secreto» (uno al día, el mismo para todos, con pistas), «Cuadrícula del día» (3×3 casillas con dos condiciones cada una) y «Tu top 10» (eliges entre dos hasta tener tus favoritos y guardas la imagen).
 - **Favoritos**, modo claro/oscuro y buscador global.
 
 El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu` o `pkq`), por número (`#25`) y con erratas leves (`charmandr`).
@@ -53,6 +53,15 @@ Ese comando hace dos cosas:
 
 Al final te dice cuántos textos faltan. Si algo no está en tu idioma, la web lo enseña en otro y lo avisa.
 
+### Miniaturas y colores
+
+Cada Pokémon tiene su propio color, sacado de su ilustración. `scripts/art.mjs` crea los colores (`public/data/tones.json`) y las miniaturas de las listas (`public/thumbs/`, unos 11 KB cada una en vez de los 100-200 KB de la ilustración). Solo hay que volver a ejecutarlo si salen Pokémon nuevos:
+
+```bash
+npm install --no-save sharp
+node scripts/art.mjs
+```
+
 ### Textos que no están en PokeAPI
 
 PokeAPI no trae muchas descripciones de los juegos nuevos (sobre todo de Escarlata/Púrpura y Leyendas Z-A) en chino ni en español, y algunos objetos ni en inglés. Tampoco algunos nombres: formas (las megaevoluciones nuevas, los Pikachu disfrazados de ROZA…), lugares y regiones. Todo eso lo saca `scripts/fill-missing.mjs` de otras webs:
@@ -82,7 +91,8 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | --- | --- | --- |
 | Frontend | React 19 + TypeScript + Vite | Lo más usado ahora mismo, arranca rápido y TypeScript avisa de los errores al escribir. |
 | Router | Uno propio con `#` (`src/lib/router.tsx`) | Funciona en cualquier hosting gratuito sin configurar nada. |
-| Estilos | CSS normal con variables (`src/styles.css`) | Sin librerías; modo oscuro con las mismas variables. |
+| Estilos | CSS normal con variables (`src/styles.css`) | Sin librerías; modo oscuro con las mismas variables. Las animaciones también son CSS (y View Transitions), y se apagan si el sistema pide menos movimiento. |
+| Letra | [Anybody](https://github.com/etcetera-type/Anybody) (licencia OFL), incluida en la web | Es variable: el nombre de cada Pokémon se estrecha o se ensancha hasta llenar la pantalla. En chino se usa la letra del sistema. |
 | Buscador | Propio (`src/lib/search.ts`) | Para que entienda pinyin, chino, tildes y erratas a la vez. |
 | "Backend" | Script de Node que genera los JSON | Los datos de Pokémon casi no cambian, así que no hace falta un servidor: la web es estática, rápida y gratis de publicar. |
 | Sin internet | Service worker propio (`public/sw.js`) | Guarda la web, los datos y las imágenes. |
@@ -127,6 +137,7 @@ y subir la carpeta `dist/`. Como usa rutas relativas y `#`, funciona en cualquie
 scripts/            descarga y conversión de datos, versión de la caché
 data-extra/         textos sacados de otras webs (los que faltan en PokeAPI)
 public/data/        JSON generados (los usa la web)
+public/thumbs/      miniaturas de las ilustraciones
 public/sw.js        service worker (modo sin internet)
 src/lib/            datos, buscador, idiomas, router, guardado
 src/components/     piezas reutilizables (cabecera, buscador, evolución…)
@@ -144,4 +155,4 @@ public/scan/        modelo del escáner (58 MB, solo se descarga al usarlo)
 
 ## Aviso
 
-Proyecto fan sin ánimo de lucro. Pokémon y sus nombres © Nintendo, Creatures Inc. y GAME FREAK. Las imágenes y los gritos se cargan del repositorio de PokeAPI. Los textos que faltaban en PokeAPI salen de 52poké Wiki y WikiDex (CC BY-NC-SA 3.0, por eso el proyecto tiene que seguir siendo sin ánimo de lucro), Pokémon Database y Serebii.
+Proyecto fan sin ánimo de lucro. Pokémon y sus nombres © Nintendo, Creatures Inc. y GAME FREAK. Las imágenes y los gritos se cargan del repositorio de PokeAPI (las miniaturas están copiadas en este). Los textos que faltaban en PokeAPI salen de 52poké Wiki y WikiDex (CC BY-NC-SA 3.0, por eso el proyecto tiene que seguir siendo sin ánimo de lucro), Pokémon Database y Serebii.

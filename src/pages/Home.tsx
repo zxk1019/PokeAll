@@ -1,10 +1,10 @@
-import { useDb } from '../lib/data';
-import { useI18n, type Key } from '../lib/i18n';
-import { Link, navigate } from '../lib/router';
-import { NAV } from '../components/Layout';
-import { SearchBox } from '../components/SearchBox';
-import { Artwork, Status, Types } from '../components/ui';
-import { dexNumber, randomInt } from '../lib/pokemon';
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useDb, type Db } from '../lib/data';
+import { useI18n } from '../lib/i18n';
+import { Link } from '../lib/router';
+import { Stage } from '../components/Stage';
+import { Desc, PokemonCard, Status, Thumb, Types } from '../components/ui';
+import { randomInt, typeSlug } from '../lib/pokemon';
 
 /** Especie del "Pokémon del día" de la portada (Daily.tsx la evita para que no destripe el secreto) */
 export function dailySpecies(count: number): number {
@@ -17,50 +17,117 @@ export function dailySpecies(count: number): number {
   return (Math.abs(h) % count) + 1;
 }
 
+const FAMOUS = [25, 6, 658, 282, 143, 448, 700, 383];
+
+function Hero({ db }: { db: Db }) {
+  const { t, n } = useI18n();
+  const daily = dailySpecies(db.speciesList.length);
+  const cast = [daily, ...FAMOUS.filter(id => id !== daily)];
+  const [{ id, from }, setShow] = useState<{ id: number; from?: [number, number] }>({ id: daily });
+  const p = db.pokemon.get(id)!;
+
+  const pick = (next: number, e: MouseEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setShow({ id: next, from: [r.x + r.width / 2, r.y + r.height / 2 + window.scrollY] });
+  };
+  const step = (d: 1 | -1) => setShow({ id: cast[(cast.indexOf(id) + d + cast.length) % cast.length], from: [d > 0 ? window.innerWidth : 0, window.innerHeight / 2] });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key] as 1 | -1 | undefined;
+      if (d && window.scrollY < 200 && !(e.target as Element).closest('input, select, textarea')) step(d);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  return (
+    <Stage p={p} from={from} onStep={step} className="home-stage">
+      <div className="stage-facts">
+        {id === daily && <p className="stage-note">{t('home.daily')}</p>}
+        <p className="second-name" lang="zh-Hans">{p.n.zh}</p>
+        <Types ids={p.t} />
+        <Desc text={db.species.get(p.sp)!.d} />
+      </div>
+      <div className="stage-actions">
+        <button className="btn" onClick={e => pick(randomInt(db.speciesList.length) + 1, e)}>{t('home.random')}</button>
+        <Link to={`/pokemon/${id}`} className="btn primary">{t('home.open')}</Link>
+      </div>
+      <div className="cast">
+        {cast.map(c => (
+          <button key={c} aria-pressed={c === id} aria-label={n(db.pokemon.get(c)!.n)} onClick={e => pick(c, e)}><Thumb id={c} size={58} /></button>
+        ))}
+      </div>
+    </Stage>
+  );
+}
+
+/** Alturas reales en metros, a escala, al lado de una persona de 1,70 m */
+const SCALE = [25, 0, 6, 143];
+const RACE = [445, 25, 143];
+
 export function Home() {
   const { data: db, error } = useDb();
   const { t, n } = useI18n();
   if (!db) return <Status error={error} />;
-
-  const daily = db.pokemon.get(dailySpecies(db.speciesList.length))!;
-  const sp = db.species.get(daily.sp)!;
+  const fastest = db.pokemon.get(RACE[0])!.s[5];
 
   return (
-    <div className="page">
-      <section className="hero">
-        <h1>{t('home.title')}</h1>
-        <p className="hero-sub">
-          {t('home.subtitle', { p: db.speciesList.length, i: db.itemList.length, a: db.abilityList.length, m: db.moveList.length })}
-        </p>
-        <SearchBox big />
-        <p className="muted small">{t('search.hint')}</p>
-        <Link to="/scan" className="btn">📷 {t('scan.title')}</Link>
+    <>
+      <h1 className="sr-only">{t('home.title')}</h1>
+      <Hero db={db} />
+
+      <section className="page">
+        <div className="home-head">
+          <div>
+            <h2>{t('home.dexTitle', { n: db.speciesList.length })}</h2>
+            <p>{t('home.subtitle', { p: db.speciesList.length, i: db.itemList.length, a: db.abilityList.length, m: db.moveList.length })}</p>
+          </div>
+          <nav className="chips" aria-label={t('dex.type')}>
+            {db.meta.types.map(ty => <Link key={ty.id} to={`/pokedex?type=${ty.id}`} className={`chip type-chip t-${typeSlug(ty.id)}`}>{n(ty.n)}</Link>)}
+          </nav>
+        </div>
+        <div className="poke-grid">
+          {db.speciesList.slice(0, 12).map(s => <PokemonCard key={s.id} p={db.pokemon.get(s.id)!} />)}
+        </div>
+        <Link to="/pokedex" className="btn primary home-all">{t('home.all', { n: db.speciesList.length })}</Link>
       </section>
 
-      <div className="home-grid">
-        <Link to={`/pokemon/${daily.id}`} className="card daily">
-          <span className="eyebrow">{t('home.daily')}</span>
-          <Artwork id={daily.id} size={180} alt={n(daily.n)} />
-          <span className="poke-num">{dexNumber(daily.sp)}</span>
-          <strong className="daily-name">{n(daily.n)}</strong>
-          <span className="muted small">{n(sp.g)}</span>
-          <Types ids={daily.t} link={false} />
-        </Link>
-
-        <div className="section-grid">
-          {NAV.map(item => (
-            <Link key={item.path} to={item.path} className="card section-card">
-              <span className="section-icon" aria-hidden>{item.icon ?? ' '}</span>{/* sin icono, el hueco mantiene la tarjeta alineada */}
-              <strong>{t(item.key)}</strong>
-              <span className="muted small">{t(('home.' + item.path.slice(1)) as Key)}</span>
+      <section className="home-tools">
+        <div className="page">
+          <h2>{t('nav.tools')}</h2>
+          <div className="rail">
+            <Link to="/speed" className="tool race">
+              <h3>{t('speed.title')}</h3>
+              <p>{t('tools.speed')}</p>
+              <span className="lanes">
+                {RACE.map(id => {
+                  const v = db.pokemon.get(id)!.s[5];
+                  return <span className="lane" key={id} style={{ '--v': v / fastest } as CSSProperties}><Thumb id={id} size={84} alt={n(db.pokemon.get(id)!.n)} /><b>{v}</b></span>;
+                })}
+              </span>
             </Link>
-          ))}
-          <button className="card section-card random-card" onClick={() => navigate(`/pokemon/${randomInt(db.speciesList.length) + 1}`)}>
-            <span className="section-icon" aria-hidden>🎲</span>
-            <strong>{t('home.random')}</strong>
-          </button>
+            <Link to="/size" className="tool scale">
+              <h3>{t('size.title')}</h3>
+              <p>{t('tools.size')}</p>
+              <span className="floor" aria-hidden>
+                {SCALE.map(id => (id
+                  ? <span key={id} style={{ '--m': db.pokemon.get(id)!.h / 10 } as CSSProperties}><Thumb id={id} /></span>
+                  : <svg key={id} style={{ '--m': 1.7 } as CSSProperties} viewBox="0 0 60 187"><circle cx="30" cy="17" r="16" /><rect x="6" y="38" width="48" height="80" rx="16" /><rect x="13" y="96" width="15" height="91" rx="7" /><rect x="32" y="96" width="15" height="91" rx="7" /></svg>))}
+              </span>
+            </Link>
+            <Link to="/scan" className="tool scanner">
+              <h3>{t('scan.title')}</h3>
+              <p>{t('tools.scan')}</p>
+              <span className="shot"><Thumb id={54} alt="" size={256} /></span>
+            </Link>
+            <Link to="/pack" className="tool pack-link">
+              <h3>{t('pack.title')}</h3>
+              <p>{t('games.pack')}</p>
+              <span className="mini-pack" aria-hidden><span className="pack-skin" /><Thumb id={25} size={256} /></span>
+            </Link>
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }

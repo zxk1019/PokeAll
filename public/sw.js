@@ -11,7 +11,7 @@ const MAX_IMAGES = 2500;
 // Si cambia algun archivo de scan/, hay que cambiarle el nombre.
 const SCAN = 'pokeall-scan';
 
-const DATA = ['meta', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search']
+const DATA = ['meta', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search', 'tones']
   .map(name => `./data/${name}.json`);
 
 self.addEventListener('install', event => {
@@ -42,8 +42,8 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Sprites, ilustraciones y gritos de GitHub: primero caché
-  if (url.hostname === 'raw.githubusercontent.com') {
+  // Sprites, ilustraciones y gritos de GitHub, y las miniaturas de la web: primero caché
+  if (url.hostname === 'raw.githubusercontent.com' || (url.origin === self.location.origin && url.pathname.includes('/thumbs/'))) {
     event.respondWith((async () => {
       const cache = await caches.open(IMAGES);
       const hit = await cache.match(req);

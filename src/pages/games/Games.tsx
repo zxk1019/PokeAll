@@ -1,15 +1,16 @@
-import { useI18n, type Key } from '../../lib/i18n';
-import { LinkCards } from '../../components/ui';
+import { useI18n } from '../../lib/i18n';
+import { LinkCards, type LinkCard } from '../../components/ui';
 
 // Minijuegos: para añadir uno, se crea su página en esta carpeta, su ruta en App.tsx y una línea aquí.
-const GAMES: { path: string; title: Key; desc: Key; icon: string }[] = [
-  { path: '/daily', title: 'daily.title', desc: 'games.daily', icon: '📅' },
-  { path: '/grid', title: 'grid.title', desc: 'games.grid', icon: '▦' },
-  { path: '/quiz', title: 'quiz.title', desc: 'home.quiz', icon: '👤' },
-  { path: '/cry', title: 'cry.title', desc: 'games.cry', icon: '🔊' },
-  { path: '/higher-lower', title: 'hl.title', desc: 'games.hl', icon: '⚖' },
-  { path: '/type-quiz', title: 'tq.title', desc: 'games.tq', icon: '◈' },
-  { path: '/top10', title: 'top.title', desc: 'games.top', icon: '🏆' },
+const GAMES: LinkCard[] = [
+  { path: '/pack', title: 'pack.title', desc: 'games.pack', mon: 25 },
+  { path: '/daily', title: 'daily.title', desc: 'games.daily', mon: 151 },
+  { path: '/grid', title: 'grid.title', desc: 'games.grid', mon: 137 },
+  { path: '/quiz', title: 'quiz.title', desc: 'home.quiz', mon: 94 },
+  { path: '/cry', title: 'cry.title', desc: 'games.cry', mon: 441 },
+  { path: '/higher-lower', title: 'hl.title', desc: 'games.hl', mon: 107 },
+  { path: '/type-quiz', title: 'tq.title', desc: 'games.tq', mon: 133 },
+  { path: '/top10', title: 'top.title', desc: 'games.top', mon: 700 },
 ];
 
 export function GamesPage() {
