@@ -109,14 +109,6 @@ Todo pasa en el navegador: la foto no se envía a ningún servidor.
 
 Son unos 74 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Reconoce la especie, no la forma (un Raichu de Alola sale como Raichu).
 
-### ¿Y si me piden un backend de verdad?
-
-La web no lo necesita, pero si en clase piden servidor y base de datos, lo más lógico es añadirlo solo para lo que cambia por usuario: **cuentas, favoritos y equipos guardados en la nube**. Opciones:
-
-- **Node + Express + PostgreSQL/MySQL**: mismo lenguaje que el frontend.
-- **PHP + Laravel + MySQL**: si en clase dais PHP. Se pueden importar los mismos JSON de `public/data/` a tablas.
-- **Supabase**: base de datos y login ya hechos, casi sin código de servidor.
-
 ## Publicarla
 
 Se publica sola: cada push a `main` lanza `.github/workflows/deploy.yml`, que hace `npm ci`, `npm test` y `npm run build`, y sube `dist/` a GitHub Pages. Se puede ver cómo va en la pestaña **Actions** del repositorio.
