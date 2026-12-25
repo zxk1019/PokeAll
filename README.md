@@ -29,7 +29,7 @@ El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu
 
 ## Cómo arrancarlo
 
-Hace falta [Node.js](https://nodejs.org) 20 o más nuevo.
+Hace falta [Node.js](https://nodejs.org) 22.12 o más nuevo.
 
 ```bash
 npm install
@@ -97,7 +97,8 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | "Backend" | Script de Node que genera los JSON | Los datos de Pokémon casi no cambian, así que no hace falta un servidor: la web es estática, rápida y gratis de publicar. |
 | Sin internet | Service worker propio (`public/sw.js`) | Guarda la web, los datos y las imágenes. |
 | Guardado | `localStorage` | Favoritos, equipo, idioma, tema y récords y rachas de los minijuegos. |
-| Publicación | GitHub Actions + GitHub Pages | Cada push a `main` compila y publica la web sola. |
+| Pruebas | [Vitest](https://vitest.dev) (`npm test`) | Comprueban los datos, el buscador, la captura, la calculadora de daño y los juegos diarios. |
+| Publicación | GitHub Actions + GitHub Pages | Cada push a `main` pasa las pruebas, compila y publica la web sola. Si una prueba falla, no se publica. |
 
 ### El escáner
 
@@ -118,7 +119,7 @@ La web no lo necesita, pero si en clase piden servidor y base de datos, lo más 
 
 ## Publicarla
 
-Se publica sola: cada push a `main` lanza `.github/workflows/deploy.yml`, que hace `npm ci` y `npm run build` y sube `dist/` a GitHub Pages. Se puede ver cómo va en la pestaña **Actions** del repositorio.
+Se publica sola: cada push a `main` lanza `.github/workflows/deploy.yml`, que hace `npm ci`, `npm test` y `npm run build`, y sube `dist/` a GitHub Pages. Se puede ver cómo va en la pestaña **Actions** del repositorio.
 
 Los JSON de `public/data/` no se generan en GitHub (tardaría mucho y depende de otras webs), así que si cambian los datos hay que subirlos también.
 
@@ -139,10 +140,12 @@ data-extra/         textos sacados de otras webs (los que faltan en PokeAPI)
 public/data/        JSON generados (los usa la web)
 public/thumbs/      miniaturas de las ilustraciones
 public/sw.js        service worker (modo sin internet)
+public/share.jpg    imagen que sale al compartir el enlace
 src/lib/            datos, buscador, idiomas, router, guardado
 src/components/     piezas reutilizables (cabecera, buscador, evolución…)
 src/pages/          una página por sección
 src/pages/games/    los minijuegos (uno por archivo, y la lista en Games.tsx)
+tests/              pruebas automáticas (npm test)
 scripts/scan/       cómo se entrena el escáner
 public/scan/        modelo del escáner (58 MB, solo se descarga al usarlo)
 ```
