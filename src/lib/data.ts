@@ -1,5 +1,7 @@
 // Tipos de los JSON que genera scripts/build-data.mjs y funciones para cargarlos.
 import { useEffect, useState } from 'react';
+import { artworkUrl } from './pokemon';
+import { subscribe } from './router';
 import { buildSearchIndex, type SearchEntry } from './search';
 
 export type Lang = 'zh' | 'en' | 'es';
@@ -93,30 +95,54 @@ export function loadJson<T>(name: string): Promise<T> {
   return files.get(name) as Promise<T>;
 }
 
+/** Lo que hay en los JSON, tal cual */
+export interface Raw {
+  meta: Meta; species: Species[]; pokemon: Pokemon[]; abilities: Ability[]; moves: Move[]; items: Item[];
+  evolutions: Record<string, EvoEdge[]>; search: SearchRow[]; tones: Record<string, [number, number]>;
+}
+
 const byId = <T extends { id: number }>(list: T[]) => new Map(list.map(x => [x.id, x]));
+
+function makeDb(raw: Raw): Db {
+  const { meta, species: speciesList, pokemon: pokemonList, abilities: abilityList, moves: moveList, items: itemList, evolutions, tones } = raw;
+  const species = byId(speciesList);
+  for (const p of pokemonList) p.tone = tones[p.id] ?? tones[species.get(p.sp)!.forms[0]] ?? [250, 0.012];
+  const abilityHolders = new Map<number, Holder[]>();
+  for (const p of pokemonList) for (const [aid, hidden] of p.ab) {
+    if (!abilityHolders.has(aid)) abilityHolders.set(aid, []);
+    abilityHolders.get(aid)!.push({ p, hidden: hidden === 1 });
+  }
+  for (const a of abilityList) if (a.tera) abilityHolders.set(a.id, pokemonList.filter(p => a.tera!.includes(p.id)).map(p => ({ p, tera: true })));
+  return {
+    meta, speciesList, pokemonList, abilityList, moveList, itemList, evolutions, abilityHolders, species,
+    pokemon: byId(pokemonList), abilities: byId(abilityList), moves: byId(moveList), items: byId(itemList),
+    search: buildSearchIndex(raw.search),
+  };
+}
+
+const pageId = () => Number(window.location.pathname.match(/\/pokemon\/(\d+)$/)?.[1]);
+// Al entrar directamente en una ficha, sus datos ya vienen en el html (en desarrollo no)
+const inPage = globalThis.document?.getElementById('page-data')?.textContent;
+const first = inPage ? { id: pageId(), db: makeDb(JSON.parse(inPage)) } : null;
+
+/** Espera a que se vea el dibujo de la ficha (o a que se cambie de pagina), para que el resto de datos no lo retrase */
+const firstShown = (id: number) => Promise.race([
+  new Promise(done => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = img.onerror = done; img.src = artworkUrl(id); }),
+  new Promise<void>(done => { subscribe(done); }),
+  new Promise(done => { setTimeout(done, 3000); }),
+]);
 
 let dbPromise: Promise<Db> | null = null;
 export function loadDb(): Promise<Db> {
   dbPromise ??= (async () => {
-    const [meta, speciesList, pokemonList, abilityList, moveList, itemList, evolutions, searchRows, tones] = await Promise.all([
+    if (first) await firstShown(first.id);
+    const [meta, species, pokemon, abilities, moves, items, evolutions, search, tones] = await Promise.all([
       loadJson<Meta>('meta'), loadJson<Species[]>('species'), loadJson<Pokemon[]>('pokemon'),
       loadJson<Ability[]>('abilities'), loadJson<Move[]>('moves'), loadJson<Item[]>('items'),
       loadJson<Record<string, EvoEdge[]>>('evolutions'), loadJson<SearchRow[]>('search'),
       loadJson<Record<string, [number, number]>>('tones'),
     ]);
-    for (const p of pokemonList) p.tone = tones[p.id] ?? tones[speciesList[p.sp - 1].forms[0]] ?? [250, 0.012];
-    const abilityHolders = new Map<number, Holder[]>();
-    for (const p of pokemonList) for (const [aid, hidden] of p.ab) {
-      if (!abilityHolders.has(aid)) abilityHolders.set(aid, []);
-      abilityHolders.get(aid)!.push({ p, hidden: hidden === 1 });
-    }
-    for (const a of abilityList) if (a.tera) abilityHolders.set(a.id, pokemonList.filter(p => a.tera!.includes(p.id)).map(p => ({ p, tera: true })));
-    return {
-      meta, speciesList, pokemonList, abilityList, moveList, itemList, evolutions, abilityHolders,
-      species: byId(speciesList), pokemon: byId(pokemonList), abilities: byId(abilityList),
-      moves: byId(moveList), items: byId(itemList),
-      search: buildSearchIndex(searchRows),
-    };
+    return makeDb({ meta, species, pokemon, abilities, moves, items, evolutions, search, tones });
   })();
   dbPromise.catch(() => { dbPromise = null; });
   return dbPromise;
@@ -137,8 +163,12 @@ export function usePromise<T>(factory: () => Promise<T>): { data: T | null; erro
   return state;
 }
 
-export const useDb = () => usePromise(loadDb);
-export const useLearnsets = () => usePromise(() => loadJson<Learnsets>('learnsets'));
+/** Todos los datos. En la primera ficha, mientras llegan, los que trae su html */
+export function useDb() {
+  const all = usePromise(loadDb);
+  return !all.data && first && first.id === pageId() ? { ...all, data: first.db } : all;
+}
+export const useLearnsets = () => usePromise(() => loadDb().then(() => loadJson<Learnsets>('learnsets')));
 /** Efecto detallado de cada habilidad (lo escriben las wikis): id -> textos por idioma, una línea por párrafo */
 export type AbilityEffect = L & { src: Src };
 export const useAbilityEffects = () => usePromise(() => loadJson<Record<string, AbilityEffect>>('ability-effects'));

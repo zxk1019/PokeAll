@@ -9,12 +9,13 @@ import { createServer } from 'vite';
 const ROOT = join(import.meta.dirname, '..'), DIST = join(ROOT, 'dist');
 const SITE = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).homepage;
 const data = async name => JSON.parse(await readFile(join(ROOT, 'public', 'data', name + '.json'), 'utf8'));
-const [pokemon, species, items, moves, abilities, meta, tones] = await Promise.all(['pokemon', 'species', 'items', 'moves', 'abilities', 'meta', 'tones'].map(data));
+const [pokemon, species, items, moves, abilities, evolutions, meta, tones] = await Promise.all(['pokemon', 'species', 'items', 'moves', 'abilities', 'evolutions', 'meta', 'tones'].map(data));
 
 // Los textos de la web estan en TypeScript: los lee Vite. Con su propia cache, para no romper la de npm run dev si esta abierto
 const vite = await createServer({ root: ROOT, cacheDir: join(ROOT, 'node_modules', '.vite-pages'), server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 const { DICTS, LANGS } = await vite.ssrLoadModule('/src/lib/i18n.tsx');
 const { SECTIONS } = await vite.ssrLoadModule('/src/lib/routes.ts');
+const { pageData } = await vite.ssrLoadModule('/src/lib/page-data.ts');
 await vite.close();
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -23,8 +24,8 @@ const template = await readFile(join(DIST, 'index.html'), 'utf8');
 const TAG = { zh: 'zh-Hans', en: 'en', es: 'es' };
 const urls = [];
 
-/** path: 'pokemon/6' ('' = portada). info: idioma -> { title, text, image } */
-async function page(path, info) {
+/** path: 'pokemon/6' ('' = portada). info: idioma -> { title, text, image }. head: lo que haga falta de mas en el <head> */
+async function page(path, info, head = '') {
   const url = lang => `${SITE}${lang}/${path}`;
   const others = LANGS.map(l => `<link rel="alternate" hreflang="${TAG[l]}" href="${url(l)}" />`).join('');
   await Promise.all(LANGS.map(async lang => {
@@ -32,7 +33,7 @@ async function page(path, info) {
     const set = (html, key, value) => html.replace(new RegExp(`((?:name|property)="${key}" content=")[^"]*`), (_, start) => start + esc(value));
     let html = template.replace(/<html lang="[^"]*"/, `<html lang="${TAG[lang]}"`)
       .replace(/<title>[^<]*/, () => '<title>' + esc(title))
-      .replace('</head>', () => `<link rel="canonical" href="${url(lang)}" />${others}</head>`)
+      .replace('</head>', () => `<link rel="canonical" href="${url(lang)}" />${others}${head}</head>`)
       .replace('</main></div>', () => `</main></div><noscript><h1>${esc(title)}</h1><p>${esc(text)}</p></noscript>`);
     for (const [key, value] of Object.entries({ description: text, 'og:title': title, 'og:description': text, 'og:url': url(lang) })) html = set(html, key, value);
     if (image) for (const [key, value] of Object.entries({ 'og:image': SITE + image, 'og:image:width': '600', 'og:image:height': '315', 'og:image:alt': title })) html = set(html, key, value);
@@ -49,10 +50,13 @@ for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l
 const type = (id, l) => meta.types[id - 1].n[l];
 for (const p of pokemon) {
   const sp = species[p.sp - 1];
+  // Con los datos dentro, la ficha se dibuja sin esperar a los de toda la web
+  const json = JSON.stringify(pageData({ pokemon, species, items, moves, abilities, evolutions, meta, tones }, p.id)).replaceAll('<', '\\u003c');
+  const thumb = tones[p.id] ? `<link rel="preload" as="image" href="${new URL(SITE).pathname}thumbs/${p.id}.webp" />` : '';
   await page(`pokemon/${p.id}`, l => ({
     title: `${p.n[l]} · PokeAll`, image: tones[p.id] && `og/${p.id}.jpg`,
     text: short(`#${String(p.sp).padStart(4, '0')} · ${p.t.map(id => type(id, l)).join(' / ')} · ${sp.g[l]}${l === 'zh' ? '。' : '. '}${sp.d[l]}`),
-  }));
+  }), `${thumb}<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin /><script type="application/json" id="page-data">${json}</script>`);
 }
 for (const [path, list] of [['item', items], ['move', moves], ['ability', abilities]])
   for (const x of list) await page(`${path}/${x.id}`, l => ({ title: `${x.n[l]} · PokeAll`, text: short(x.d[l] ?? t(l, 'share')) }));

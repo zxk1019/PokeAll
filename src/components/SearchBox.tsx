@@ -101,7 +101,7 @@ export function SearchBox({ kinds, placeholder, onPick, autoFocus, big, shortcut
       {shortcut && !q && <kbd className="kbd-hint" aria-hidden>/</kbd>}
       {open && q.trim() && (
         <ul className="suggestions" id={listId} role="listbox">
-          {results.length === 0 && <li className="muted no-results">{t('search.noResults')}</li>}
+          {results.length === 0 && <li className="muted no-results">{t(db?.search.length ? 'search.noResults' : 'loading')}</li>}
           {results.map((e, i) => (
             <li
               key={e.kind + e.id}

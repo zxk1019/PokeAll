@@ -61,7 +61,7 @@ export function Stage({ p, shiny, className = '', from, onStep, children }: Prop
   const swipe = useRef<number | null>(null);
   // El color anterior se queda debajo mientras el nuevo lo va tapando
   const [now, setNow] = useState<{ p: Pokemon; under: Pokemon | null }>({ p, under: null });
-  if (now.p !== p) setNow({ p, under: now.p });
+  if (now.p.id !== p.id) setNow({ p, under: now.p });
 
   useClearHeader();
 
