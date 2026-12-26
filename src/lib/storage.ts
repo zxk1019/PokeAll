@@ -34,8 +34,10 @@ export function useStored<T>(key: string, fallback: T): [T, (v: T) => void] {
   if (raw !== null) {
     try { value = JSON.parse(raw) as T; } catch { /* valor roto: usamos el de por defecto */ }
   }
-  return [value, (v: T) => write(key, JSON.stringify(v))];
+  return [value, (v: T) => store(key, v)];
 }
+
+export const store = (key: string, value: unknown) => write(key, JSON.stringify(value));
 
 export function getStored<T>(key: string, fallback: T): T {
   const raw = read(key);
@@ -50,17 +52,29 @@ export function useFavorites() {
 }
 
 export const TEAM_SIZE = 6;
+export interface Team { name: string; ids: number[]; sets: PokeSet[] }
+/** Los equipos guardados. Todo lo que no lleva "equipo" en el nombre es del que esta elegido. */
 export function useTeam() {
-  const [team, setIds] = useStored<number[]>('team', []);
-  const [saved, setSaved] = useStored<PokeSet[] | Record<string, PokeSet>>('team-sets', []);
-  // Una por hueco, en el mismo orden que team. Antes se guardaban por id de Pokemon: se convierten al leerlas.
-  const sets = team.map((id, i) => (Array.isArray(saved) ? saved[i] : saved[id]) ?? {});
-  const setTeam = (ids: number[], newSets: PokeSet[] = []) => { setSaved(newSets); setIds(ids); };
+  // Antes solo habia un equipo (y sus sets, al principio, por id de Pokemon): se convierte al leerlo
+  const [oldIds] = useStored<number[]>('team', []);
+  const [oldSets] = useStored<PokeSet[] | Record<string, PokeSet>>('team-sets', []);
+  const [saved, setTeams] = useStored<Team[]>('teams', []);
+  const [chosen, select] = useStored('team-now', 0);
+  const teams = saved.length ? saved : [{ name: '', ids: oldIds, sets: oldIds.map((id, i) => (Array.isArray(oldSets) ? oldSets[i] : oldSets[id]) ?? {}) }];
+  const now = Math.min(chosen, teams.length - 1);
+  const team = teams[now].ids;
+  const sets = team.map((_, i) => teams[now].sets[i] ?? {});
+  const change = (part: Partial<Team>) => setTeams(teams.map((x, i) => (i === now ? { ...x, ...part } : x)));
+  const setTeam = (ids: number[], newSets: PokeSet[] = []) => change({ ids, sets: newSets });
   return {
+    teams, now, select,
+    addTeam: (ids: number[] = []) => { setTeams([...teams, { name: '', ids, sets: [] }]); select(teams.length); },
+    renameTeam: (name: string) => change({ name }),
+    deleteTeam: () => { setTeams(teams.filter((_, i) => i !== now)); select(Math.max(0, now - 1)); },
     team,
     sets,
     setTeam,
-    setSet: (i: number, s: PokeSet) => setSaved(sets.map((old, j) => (j === i ? s : old))),
+    setSet: (i: number, s: PokeSet) => change({ sets: sets.map((old, j) => (j === i ? s : old)) }),
     add: (id: number) => { if (team.length < TEAM_SIZE) setTeam([...team, id], sets); },
     remove: (i: number) => setTeam(team.filter((_, j) => j !== i), sets.filter((_, j) => j !== i)),
     has: (id: number) => team.includes(id),
@@ -70,3 +84,31 @@ export function useTeam() {
 
 /** Configuración de un Pokémon para combates. Lo que falte toma un valor por defecto (ver withDefaults en calc.ts). */
 export interface PokeSet { level?: number; ability?: number; item?: number; tera?: number; nature?: number; evs?: number[]; moves?: number[] }
+
+/** Copia de seguridad: todo lo guardado menos el idioma y el tema, que son de cada aparato */
+export interface Backup { app: 'PokeAll'; date: string; data: Record<string, unknown> }
+const OWN = ['lang', 'theme'];
+const LISTS = ['favorites', 'teams', 'team', 'album'];
+
+export function makeBackup(): Backup {
+  const data: Backup['data'] = {};
+  for (const full of Object.keys(localStorage)) {
+    const key = full.slice(PREFIX.length);
+    if (full.startsWith(PREFIX) && !OWN.includes(key)) data[key] = getStored<unknown>(key, null);
+  }
+  return { app: 'PokeAll', date: new Date().toISOString(), data };
+}
+
+/** El archivo elegido, o null si no es una copia de PokeAll */
+export function readBackup(text: string): Backup | null {
+  try {
+    const b = JSON.parse(text) as Backup;
+    return b.app === 'PokeAll' && LISTS.every(k => b.data[k] == null || Array.isArray(b.data[k])) ? b : null;
+  } catch { return null; }
+}
+
+/** Cambia lo que hay guardado por lo de la copia */
+export function restoreBackup(b: Backup) {
+  for (const key of Object.keys(makeBackup().data)) { memory.delete(key); localStorage.removeItem(PREFIX + key); }
+  for (const [key, value] of Object.entries(b.data)) if (!OWN.includes(key)) store(key, value);
+}

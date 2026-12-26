@@ -3,6 +3,7 @@ import { useDb, type Pokemon } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { currentStreak, dayKey, finishDay, hash, NO_STATS, type Stats } from '../../lib/daily';
 import { matchesName, search } from '../../lib/search';
+import { href } from '../../lib/router';
 import { useStored } from '../../lib/storage';
 import { formatHeight, formatWeight, total } from '../../lib/pokemon';
 import { Arena, Reveal } from '../../components/Hero';
@@ -72,7 +73,7 @@ export function DailyPage() {
     const rows = guesses.map(p => [
       p.gen === secret.gen, p.t[0] === secret.t[0], (p.t[1] ?? 0) === (secret.t[1] ?? 0), p.h === secret.h, p.w === secret.w, total(p) === total(secret),
     ].map(ok => (ok ? '🟩' : '⬜')).join(''));
-    const text = `PokeAll ${date} ${won ? guesses.length : 'X'}/${MAX_TRIES}\n${rows.join('\n')}\n${location.href.split('#')[0]}#/daily`;
+    const text = `PokeAll ${date} ${won ? guesses.length : 'X'}/${MAX_TRIES}\n${rows.join('\n')}\n${location.origin}${href('/daily')}`;
     try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* sin portapapeles */ }
   };
 

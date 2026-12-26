@@ -63,6 +63,7 @@ export function PokemonPage({ id }: { id: number }) {
   const p = db.pokemon.get(id);
   if (!p) return <div className="page narrow center"><p>{t('pk.notFound')}</p><Link to="/pokedex" className="btn">{t('nav.pokedex')}</Link></div>;
   const sp = db.species.get(p.sp)!;
+  const teraAbility = db.abilityList.find(a => a.tera?.includes(p.id));
   const prev = db.species.get(p.sp - 1);
   const next = db.species.get(p.sp + 1);
 
@@ -152,7 +153,7 @@ export function PokemonPage({ id }: { id: number }) {
         {/* Megas nuevas de Leyendas Z-A (Mega-Darkrai...): las wikis aún no saben su habilidad */}
         {!p.ab.length && <p className="muted">{t('pk.abilityUnknown')}</p>}
         <ul className="ability-list">
-          {p.ab.map(([aid, hidden]) => {
+          {[...p.ab, ...(teraAbility ? [[teraAbility.id, 0]] : [])].map(([aid, hidden]) => {
             const a = db.abilities.get(aid);
             if (!a) return null;
             return (
@@ -160,6 +161,7 @@ export function PokemonPage({ id }: { id: number }) {
                 <div className="ability-name">
                   <Link to={`/ability/${aid}`}>{n(a.n)}</Link>
                   {hidden === 1 && <span className="tag">{t('pk.hidden')}</span>}
+                  {a === teraAbility && <span className="tag">{t('ab.asTera')}</span>}
                   {a.ex && <span className="tag gold" title={t(`ab.ex.${a.ex}.long` as Key)}>★ {t(`ab.ex.${a.ex}` as Key)}</span>}
                 </div>
                 <p className="muted">{n(a.d)}</p>

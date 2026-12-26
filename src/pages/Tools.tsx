@@ -9,6 +9,7 @@ const TOOLS: LinkCard[] = [
   { path: '/compare', title: 'cmp.title', desc: 'home.compare', mon: 311 },
   { path: '/size', title: 'size.title', desc: 'tools.size', mon: 321 },
   { path: '/catch', title: 'catch.title', desc: 'tools.catch', mon: 113 },
+  { path: '/backup', title: 'backup.title', desc: 'backup.desc', mon: 233 },
 ];
 
 export function ToolsPage() {

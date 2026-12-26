@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadJson, useDb, type Learnsets, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
-import { useQueryParam } from '../lib/router';
+import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { useFavorites } from '../lib/storage';
 import { defaultPokemon, total, typeSlug } from '../lib/pokemon';
@@ -179,7 +179,7 @@ export function Pokedex() {
           </label>
           <label className="check"><input type="checkbox" checked={!!forms} onChange={e => setForms(e.target.checked ? '1' : '')} /> {t('dex.showForms')}</label>
           <label className="check"><input type="checkbox" checked={!!onlyFavs} onChange={e => setOnlyFavs(e.target.checked ? '1' : '')} /> ★ {t('dex.onlyFavs')}</label>
-          {hasFilters && <a className="link-btn" href="#/pokedex">{t('clear')}</a>}
+          {hasFilters && <Link className="link-btn" to="/pokedex">{t('clear')}</Link>}
         </div>
       </div>
 

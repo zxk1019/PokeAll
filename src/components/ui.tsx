@@ -162,6 +162,12 @@ export function CopyNamesButton({ list }: { list: Pokemon[] }) {
   return <button className="btn" onClick={copy} title={t('names.copyHint')}>⧉ {copied ? t('tr.copied') : t('names.copy')}</button>;
 }
 
+/** Aviso de que lo guardado solo esta en este navegador */
+export function BackupHint() {
+  const { t } = useI18n();
+  return <p className="muted small">{t('backup.hint')} <Link to="/backup">{t('backup.make')}</Link></p>;
+}
+
 /** Enlace a la web de un texto; las wikis CC BY-NC-SA piden citar también la licencia, así que va al lado. */
 export function SourceLink({ source }: { source: Source }) {
   const s = SOURCES[source];

@@ -1,11 +1,13 @@
 // Textos de la interfaz en los 3 idiomas. Los nombres de Pokémon, objetos, etc. vienen de los datos, no de aquí.
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode, useSyncExternalStore } from 'react';
 import type { L, Lang } from './data';
-import { getStored, useStored } from './storage';
+import { startRouter, subscribe, switchLang, urlLang } from './router';
+import { getStored, store } from './storage';
 
 const es = {
   appName: 'PokeAll',
   tagline: 'Pokédex en chino, inglés y español',
+  share: 'Los 1025 Pokémon con sus evoluciones, movimientos, objetos y habilidades. También hay calculadora de daño, escáner por foto y minijuegos.',
   'nav.home': 'Inicio',
   'nav.pokedex': 'Pokédex',
   'nav.items': 'Objetos',
@@ -263,8 +265,8 @@ const es = {
   'cmp.hint': 'Elige hasta 4 Pokémon. El valor más alto de cada estadística va resaltado.',
   'cmp.remove': 'Quitar',
 
-  'team.title': 'Mi equipo',
-  'team.hint': 'Hasta 6 Pokémon. Se guarda en este navegador.',
+  'team.title': 'Mis equipos',
+  'team.hint': 'Hasta 6 Pokémon en cada equipo. Se guardan en este navegador.',
   'team.add': 'Añadir Pokémon…',
   'team.empty': 'Tu equipo está vacío. Añade Pokémon con el buscador de arriba (o pulsando un «+») o desde su ficha. Después saldrán aquí las debilidades y la cobertura de todo el equipo, y podrás ponerles objeto, habilidad, teratipo y movimientos.',
   'team.defense': 'Cobertura defensiva',
@@ -278,7 +280,7 @@ const es = {
   'team.clear': 'Vaciar equipo',
   'team.share': 'Copiar enlace del equipo',
   'team.shared': 'Estás viendo un equipo compartido.',
-  'team.load': 'Guardarlo como mi equipo',
+  'team.load': 'Guardarlo en mis equipos',
 
   'quiz.title': '¿Quién es ese Pokémon?',
   'quiz.placeholder': 'Escribe el nombre (en cualquier idioma)',
@@ -296,6 +298,37 @@ const es = {
   'quiz.hintLetter': 'Empieza por «{x}»',
 
   'fav.empty': 'Aún no tienes favoritos. Pulsa la estrella en la ficha de un Pokémon.',
+  'ab.asTera': 'Solo al teracristalizar',
+  'team.n': 'Equipo {n}',
+  'team.new': 'Nuevo equipo',
+  'team.name': 'Nombre del equipo',
+  'team.delete': 'Borrar este equipo',
+  'team.deleteSure': '¿Borrar «{x}»? No se puede deshacer.',
+  'album.title': 'Álbum de cartas',
+  'album.desc': 'Todas las cartas que te han tocado y las que te faltan',
+  'album.open': 'Ver mi álbum',
+  'album.count': 'Tienes {n} de {total} cartas. Cada día hay un sobre con 5.',
+  'album.mine': 'Las mías',
+  'album.empty': 'Aún no tienes cartas. Abre el sobre de hoy y se guardarán aquí.',
+  'album.missing': 'Te falta la carta {x}',
+  'backup.title': 'Copia de seguridad',
+  'backup.desc': 'Guarda tus favoritos, equipos y cartas, o pásalos a otro móvil',
+  'backup.hint': 'Esto solo está guardado en este navegador.',
+  'backup.make': 'Hacer una copia',
+  'backup.why': 'Tus favoritos, equipos, cartas y récords solo están en este navegador: si borras sus datos o cambias de móvil, se pierden. Con una copia los recuperas.',
+  'backup.save': 'Guardar una copia',
+  'backup.saveHint': 'Se descarga un archivo pequeño. Guárdalo donde no se pierda o envíatelo.',
+  'backup.load': 'Recuperar una copia',
+  'backup.loadHint': 'Elige el archivo que guardaste.',
+  'backup.pick': 'Elegir archivo',
+  'backup.has': 'Favoritos: {f} · Equipos: {e} · Cartas: {c}',
+  'backup.now': 'Ahora tienes: {x}',
+  'backup.found': 'Copia del {d}: {x}',
+  'backup.replace': 'Se cambiará todo lo que tienes ahora por lo de la copia.',
+  'backup.ok': 'Recuperar esta copia',
+  'backup.done': 'Listo, copia recuperada.',
+  'backup.bad': 'Este archivo no es una copia de PokeAll.',
+  'cancel': 'Cancelar',
 
   'home.calc': 'Cuánto daño hace cada movimiento',
   'names.copy': 'Copiar nombres en 3 idiomas',
@@ -465,6 +498,7 @@ export type Key = keyof typeof es;
 const en: Record<Key, string> = {
   appName: 'PokeAll',
   tagline: 'Pokédex in Chinese, English and Spanish',
+  share: 'All 1025 Pokémon with their evolutions, moves, items and abilities. Plus a damage calculator, a photo scanner and minigames.',
   'nav.home': 'Home',
   'nav.pokedex': 'Pokédex',
   'nav.items': 'Items',
@@ -722,8 +756,8 @@ const en: Record<Key, string> = {
   'cmp.hint': 'Pick up to 4 Pokémon. The highest value of each stat is highlighted.',
   'cmp.remove': 'Remove',
 
-  'team.title': 'My team',
-  'team.hint': 'Up to 6 Pokémon. Saved in this browser.',
+  'team.title': 'My teams',
+  'team.hint': 'Up to 6 Pokémon in each team. Saved in this browser.',
   'team.add': 'Add Pokémon…',
   'team.empty': 'Your team is empty. Add Pokémon with the search box above (or by tapping a “+”) or from their page. Then you’ll see the whole team’s weaknesses and coverage here, and you can set items, abilities, Tera Types and moves.',
   'team.defense': 'Defensive coverage',
@@ -737,7 +771,7 @@ const en: Record<Key, string> = {
   'team.clear': 'Clear team',
   'team.share': 'Copy team link',
   'team.shared': 'You’re viewing a shared team.',
-  'team.load': 'Save it as my team',
+  'team.load': 'Save it to my teams',
 
   'quiz.title': 'Who’s that Pokémon?',
   'quiz.placeholder': 'Type the name (any language)',
@@ -755,6 +789,37 @@ const en: Record<Key, string> = {
   'quiz.hintLetter': 'Starts with “{x}”',
 
   'fav.empty': 'No favorites yet. Tap the star on a Pokémon’s page.',
+  'ab.asTera': 'Only when Terastallized',
+  'team.n': 'Team {n}',
+  'team.new': 'New team',
+  'team.name': 'Team name',
+  'team.delete': 'Delete this team',
+  'team.deleteSure': 'Delete “{x}”? This can’t be undone.',
+  'album.title': 'Card album',
+  'album.desc': 'Every card you’ve got and the ones you’re missing',
+  'album.open': 'See my album',
+  'album.count': 'You have {n} of {total} cards. There’s a pack of 5 every day.',
+  'album.mine': 'Mine',
+  'album.empty': 'No cards yet. Open today’s pack and they’ll be kept here.',
+  'album.missing': 'You’re missing card {x}',
+  'backup.title': 'Backup',
+  'backup.desc': 'Save your favorites, teams and cards, or move them to another phone',
+  'backup.hint': 'This is only saved in this browser.',
+  'backup.make': 'Make a backup',
+  'backup.why': 'Your favorites, teams, cards and records are only in this browser: if you clear its data or change phones, they’re gone. A backup brings them back.',
+  'backup.save': 'Save a backup',
+  'backup.saveHint': 'It downloads a small file. Keep it somewhere safe or send it to yourself.',
+  'backup.load': 'Restore a backup',
+  'backup.loadHint': 'Choose the file you saved.',
+  'backup.pick': 'Choose file',
+  'backup.has': 'Favorites: {f} · Teams: {e} · Cards: {c}',
+  'backup.now': 'Right now you have: {x}',
+  'backup.found': 'Backup from {d}: {x}',
+  'backup.replace': 'Everything you have now will be replaced with the backup.',
+  'backup.ok': 'Restore this backup',
+  'backup.done': 'Done, backup restored.',
+  'backup.bad': 'This file isn’t a PokeAll backup.',
+  'cancel': 'Cancel',
 
   'home.calc': 'How much damage each move does',
   'names.copy': 'Copy names in 3 languages',
@@ -922,6 +987,7 @@ const en: Record<Key, string> = {
 const zh: Record<Key, string> = {
   appName: 'PokeAll',
   tagline: '中英西三语宝可梦图鉴',
+  share: '全部1025只宝可梦的进化、招式、道具和特性，还有伤害计算器、拍照识别和小游戏。',
   'nav.home': '首页',
   'nav.pokedex': '图鉴',
   'nav.items': '道具',
@@ -1180,7 +1246,7 @@ const zh: Record<Key, string> = {
   'cmp.remove': '移除',
 
   'team.title': '我的队伍',
-  'team.hint': '最多6只，保存在本浏览器中。',
+  'team.hint': '每队最多6只，保存在本浏览器中。',
   'team.add': '添加宝可梦…',
   'team.empty': '队伍还是空的。用上方的搜索框（或点「+」）或在宝可梦页面添加。加入后这里会显示全队的弱点和打击面，还可以设置道具、特性、太晶属性和招式。',
   'team.defense': '防守相性',
@@ -1194,7 +1260,7 @@ const zh: Record<Key, string> = {
   'team.clear': '清空队伍',
   'team.share': '复制队伍链接',
   'team.shared': '你正在查看别人分享的队伍。',
-  'team.load': '保存为我的队伍',
+  'team.load': '保存到我的队伍',
 
   'quiz.title': '我是谁？',
   'quiz.placeholder': '输入名字（任意语言或拼音）',
@@ -1212,6 +1278,37 @@ const zh: Record<Key, string> = {
   'quiz.hintLetter': '第一个字是「{x}」',
 
   'fav.empty': '还没有收藏。在宝可梦页面点击星标即可收藏。',
+  'ab.asTera': '仅在太晶化时',
+  'team.n': '队伍{n}',
+  'team.new': '新队伍',
+  'team.name': '队伍名称',
+  'team.delete': '删除这支队伍',
+  'team.deleteSure': '要删除「{x}」吗？删除后无法恢复。',
+  'album.title': '卡片图鉴',
+  'album.desc': '你抽到的所有卡片，还有没抽到的',
+  'album.open': '查看我的卡片',
+  'album.count': '已收集{n}张，共{total}张。每天有一包，每包5张。',
+  'album.mine': '我的卡片',
+  'album.empty': '还没有卡片。打开今天的卡包，卡片就会保存在这里。',
+  'album.missing': '还没抽到{x}号卡片',
+  'backup.title': '备份',
+  'backup.desc': '保存你的收藏、队伍和卡片，或者转移到另一台手机',
+  'backup.hint': '这些内容只保存在本浏览器中。',
+  'backup.make': '做个备份',
+  'backup.why': '你的收藏、队伍、卡片和纪录都只保存在这个浏览器里，清除数据或换手机就会丢失。有备份就能恢复。',
+  'backup.save': '保存备份',
+  'backup.saveHint': '会下载一个小文件。请放在安全的地方，或者发给自己。',
+  'backup.load': '恢复备份',
+  'backup.loadHint': '选择你之前保存的文件。',
+  'backup.pick': '选择文件',
+  'backup.has': '收藏{f}个 · 队伍{e}支 · 卡片{c}张',
+  'backup.now': '你现在有：{x}',
+  'backup.found': '{d}的备份：{x}',
+  'backup.replace': '你现在的所有内容都会被备份替换。',
+  'backup.ok': '恢复这份备份',
+  'backup.done': '备份已恢复。',
+  'backup.bad': '这个文件不是 PokeAll 的备份。',
+  'cancel': '取消',
 
   'home.calc': '计算每个招式能造成多少伤害',
   'names.copy': '复制三语名称',
@@ -1381,6 +1478,9 @@ export const LANGS: Lang[] = ['zh', 'en', 'es'];
 export const LANG_LABEL: Record<Lang, string> = { zh: '中', en: 'EN', es: 'ES' };
 const FALLBACK_ORDER: Lang[] = ['en', 'es', 'zh'];
 
+/** El idioma de la primera vez: el que se eligio o el del navegador. Despues manda el de la direccion. */
+export const startLang = () => startRouter(getStored<Lang>('lang', detectLang()));
+
 function detectLang(): Lang {
   const nav = (navigator.language || 'es').toLowerCase();
   if (nav.startsWith('zh')) return 'zh';
@@ -1402,7 +1502,8 @@ interface I18n {
 const Ctx = createContext<I18n | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useStored<Lang>('lang', getStored<Lang>('lang', detectLang()));
+  const lang = useSyncExternalStore(subscribe, urlLang)!;
+  const setLang = (l: Lang) => { store('lang', l); switchLang(l); };
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
   }, [lang]);

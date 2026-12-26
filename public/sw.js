@@ -60,6 +60,12 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
+  // Paginas: primero red (para tener la ultima version), si no hay internet la de la cache (es la misma web para todas)
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(async () => (await caches.match('./')) ?? Response.error()));
+    return;
+  }
+
   if (/\/scan\/|\.wasm$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(SCAN);
@@ -69,12 +75,6 @@ self.addEventListener('fetch', event => {
       if (res.ok) cache.put(req, res.clone());
       return res;
     })());
-    return;
-  }
-
-  // Páginas: primero red (para tener la última versión), si no hay internet la de la caché
-  if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(async () => (await caches.match('./')) ?? Response.error()));
     return;
   }
 

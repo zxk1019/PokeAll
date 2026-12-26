@@ -57,7 +57,7 @@ async function drawTop(list: Pokemon[], name: (p: Pokemon) => string, title: str
   });
   g.fillStyle = '#9aa0ab';
   g.font = `500 26px ${font}`;
-  g.fillText('PokeAll · ' + location.host + location.pathname, W / 2, c.height - 32);
+  g.fillText('PokeAll · ' + location.host + import.meta.env.BASE_URL, W / 2, c.height - 32);
   return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('canvas'))), 'image/png'));
 }
 

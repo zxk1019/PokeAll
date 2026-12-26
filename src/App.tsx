@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { Layout } from './components/Layout';
 import { useDb } from './lib/data';
-import { useI18n, type Key } from './lib/i18n';
+import { useI18n } from './lib/i18n';
 import { Link, useLocation } from './lib/router';
+import { SECTIONS } from './lib/routes';
 import { Home } from './pages/Home';
 import { Pokedex } from './pages/Pokedex';
 import { PokemonPage } from './pages/PokemonPage';
@@ -29,6 +30,8 @@ import { DailyPage } from './pages/games/Daily';
 import { GridPage } from './pages/games/Grid';
 import { TopTenPage } from './pages/games/TopTen';
 import { PackPage } from './pages/games/Pack';
+import { AlbumPage } from './pages/games/Album';
+import { BackupPage } from './pages/Backup';
 import { FavoritesPage } from './pages/Favorites';
 import { SearchPage } from './pages/SearchPage';
 
@@ -78,29 +81,25 @@ function Route() {
     case 'grid': return <GridPage />;
     case 'top10': return <TopTenPage />;
     case 'pack': return <PackPage />;
+    case 'album': return <AlbumPage />;
+    case 'backup': return <BackupPage />;
     case 'favorites': return <FavoritesPage />;
     case 'search': return <SearchPage />;
     default: return <NotFound />;
   }
 }
 
-/** El titulo de cada seccion para la pestaña del navegador y el historial */
-const TITLES: Record<string, Key> = {
-  pokedex: 'nav.pokedex', data: 'nav.data', items: 'nav.items', abilities: 'nav.abilities', moves: 'nav.moves', types: 'nav.types', natures: 'nav.natures',
-  translator: 'tr.title', compare: 'cmp.title', team: 'team.title', calc: 'calc.title', tools: 'nav.tools', speed: 'speed.title', catch: 'catch.title',
-  size: 'size.title', scan: 'scan.title', games: 'nav.games', quiz: 'quiz.title', cry: 'cry.title', 'higher-lower': 'hl.title', 'type-quiz': 'tq.title',
-  daily: 'daily.title', grid: 'grid.title', top10: 'top.title', pack: 'pack.title', favorites: 'nav.favorites',
-};
-
+/** El titulo para la pestaña y el historial, y la direccion que comparte el movil (la coge de canonical) */
 function usePageTitle() {
-  const { parts: [section, param], query } = useLocation();
-  const { t, n } = useI18n();
+  const { path, parts: [section, param], query } = useLocation();
+  const { t, n, lang } = useI18n();
   const { data: db } = useDb();
   const list = { pokemon: db?.pokemon, item: db?.items, ability: db?.abilities, move: db?.moves }[section ?? ''];
   const thing = list?.get(Number(param));
-  const name = thing ? n(thing.n) : section === 'search' ? t('search.title', { q: query.get('q') ?? '' }) : TITLES[section] && t(TITLES[section]);
+  const name = thing ? n(thing.n) : section === 'search' ? t('search.title', { q: query.get('q') ?? '' }) : SECTIONS[section] && t(SECTIONS[section][0]);
   const title = name ? `${name} · PokeAll` : `PokeAll · ${t('tagline')}`;
   useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => { document.querySelector('link[rel=canonical]')?.setAttribute('href', window.location.href); }, [path, query, lang]);
 }
 
 export default function App() {

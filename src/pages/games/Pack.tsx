@@ -1,27 +1,16 @@
-// Sobre del dia: se rasga arrastrando y salen 5 cartas, las mismas para todo el mundo.
+// Sobre del dia: se rasga arrastrando y salen 5 cartas, las mismas para todo el mundo. Se guardan en el album.
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { useDb, type Pokemon } from '../../lib/data';
-import { dayKey, hash, seeded } from '../../lib/daily';
+import { dayKey } from '../../lib/daily';
 import { flyTo } from '../../lib/fly';
 import { useI18n } from '../../lib/i18n';
-import { calm, dexNumber, thumbUrl, toneStyle, total } from '../../lib/pokemon';
+import { isRare, useAlbum } from '../../lib/pack';
+import { calm, dexNumber, thumbUrl, toneStyle } from '../../lib/pokemon';
 import { Link } from '../../lib/router';
-import { useStored } from '../../lib/storage';
-import { Artwork, Status, Types } from '../../components/ui';
+import { Artwork, Status, Thumb, Types } from '../../components/ui';
 
-/** Las cartas con brillo: Pokemon muy fuertes (legendarios, dragones finales...) */
-const isRare = (p: Pokemon) => total(p) >= 570;
-
-/** Cuatro cualesquiera y una con brillo */
-function packOf(day: string, list: Pokemon[]): Pokemon[] {
-  const rnd = seeded(hash('pack-' + day)), out: Pokemon[] = [];
-  const draw = (from: Pokemon[]) => { const left = from.filter(p => !out.includes(p)); out.push(left[Math.floor(rnd() * left.length)]); };
-  for (let i = 0; i < 4; i++) draw(list);
-  draw(list.filter(isRare));
-  return out;
-}
-
-function Card({ p, i }: { p: Pokemon; i: number }) {
+/** copies: cuantas hay en el album (solo alli) */
+export function Card({ p, i = 0, copies }: { p: Pokemon; i?: number; copies?: number }) {
   const { n } = useI18n();
   // La carta se inclina hacia el raton y el brillo lo sigue
   const tilt = (e: PointerEvent<HTMLElement>) => {
@@ -36,8 +25,8 @@ function Card({ p, i }: { p: Pokemon; i: number }) {
       <span className="face">
         <span className="foil" />
         <span className="card-top"><strong>{n(p.n)}</strong>{dexNumber(p.sp)}</span>
-        <Artwork id={p.id} eager />
-        <span className="card-foot"><Types ids={p.t} small link={false} /></span>
+        {copies ? <Thumb id={p.id} size={256} /> : <Artwork id={p.id} eager />}
+        <span className="card-foot">{copies! > 1 && <b>×{copies}</b>}<Types ids={p.t} small link={false} /></span>
         <span className="glare" />
       </span>
     </Link>
@@ -48,15 +37,15 @@ export function PackPage() {
   const { data: db, error } = useDb();
   const { t } = useI18n();
   const [day] = useState(dayKey);
-  const [opened, setOpened] = useStored('pack-opened', '');
+  const { opened, cards: cardsOf, open: keep } = useAlbum(db);
   const [state, setState] = useState<'closed' | 'opening' | 'open'>(opened === day ? 'open' : 'closed');
   const [touched, setTouched] = useState(false);
   const pack = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; cut: number } | null>(null);
   if (!db) return <Status error={error} />;
-  const cards = packOf(day, db.pokemonList.filter(p => p.def));
+  const cards = cardsOf(day);
 
-  const open = () => { setOpened(day); setState(calm ? 'open' : 'opening'); };
+  const open = () => { keep(day); setState(calm ? 'open' : 'opening'); };
   const cutTo = (v: number) => {
     if (!drag.current || v <= drag.current.cut) return;
     drag.current.cut = v;
@@ -90,7 +79,7 @@ export function PackPage() {
         </div>
       )}
       {state === 'closed' && <button className="btn primary pack-open-btn" onClick={open}>{t('pack.open')}</button>}
-      {state === 'open' && <p className="pack-tomorrow">{t('pack.tomorrow')} <Link to="/games">{t('nav.games')}</Link></p>}
+      {state === 'open' && <p className="pack-tomorrow">{t('pack.tomorrow')} <Link to="/album">{t('album.open')}</Link></p>}
     </section>
   );
 }

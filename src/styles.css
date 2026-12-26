@@ -363,7 +363,7 @@ select { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border)
 .tile-top { display: flex; align-items: center; gap: 5px; font-size: 0.85rem; }
 .tile-top .type-dot { width: 13px; height: 13px; border: 2px solid var(--bg); }
 .link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px 18px; }
-.link-tile { min-height: 300px; padding: 72px 26px 26px; font-size: 1rem; line-height: 1.4; }
+.link-tile { min-height: 300px; padding: 206px 26px 26px; font-size: 1rem; line-height: 1.4; }
 .link-tile strong { font-size: 1.7rem; font-weight: 850; margin-bottom: 6px; }
 .link-tile .thumb { width: 190px; height: 190px; right: 14px; }
 @media (max-width: 640px) {
@@ -451,6 +451,8 @@ select { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border)
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toned { --surface: oklch(0.25 calc(var(--c) * 0.25) var(--h)); --surface-2: oklch(0.32 calc(var(--c) * 0.3) var(--h)); } }
 .toned > .page { padding-top: 24px; }
 .mon-stage { height: max(92svh, 640px); }
+/* El dibujo cabe entre los datos y las estadisticas, que asi no quedan encima de el */
+@media (min-width: 901px) { .mon-stage .big { height: min(72svh, 42vw, 680px); } .mon-stage .stage-stats { width: min(330px, 26vw); } }
 .poke-num { font-weight: 700; }
 .stage-stats { position: absolute; right: var(--edge); bottom: 116px; width: min(330px, 30vw); }
 .stage .stat-name { color: inherit; }
@@ -729,9 +731,10 @@ label.check { display: inline-flex; flex-direction: row; align-items: center; ga
 .face { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 7%; border-radius: calc(var(--cw) * 0.04); overflow: hidden; background: linear-gradient(oklch(0.94 calc(var(--c) * 0.5) var(--h)), oklch(0.78 var(--c) var(--h))); }
 .card-top, .card-foot { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
 .card-top strong { font-size: 1.6em; font-weight: 850; font-stretch: 75%; line-height: 1.05; }
-.card-foot { justify-content: flex-end; }
+.card-foot { justify-content: flex-end; align-items: center; }
+.card-foot b { margin-right: auto; font-size: 1.15em; }
 .card-foot .type-badge.small { font-size: 0.85em; padding: 0.15em 0.7em; }
-.mon-card .artwork { position: absolute; z-index: 1; left: 4%; top: 16%; width: 92%; height: 64%; transform: translate(calc((50% - var(--mx, 50%)) * 0.09), calc((50% - var(--my, 50%)) * 0.09)); }
+.mon-card :is(.artwork, .thumb) { position: absolute; z-index: 1; left: 4%; top: 16%; width: 92%; height: 64%; transform: translate(calc((50% - var(--mx, 50%)) * 0.09), calc((50% - var(--my, 50%)) * 0.09)); }
 .foil, .glare { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.4s; }
 .foil { z-index: 0; opacity: 0.45; filter: blur(3px); mix-blend-mode: soft-light; background: repeating-linear-gradient(112deg, oklch(.85 .15 20) 0 4%, oklch(.88 .16 90) 0 8%, oklch(.86 .17 150) 0 12%, oklch(.84 .12 220) 0 16%, oklch(.8 .14 300) 0 20%) var(--mx, 50%) var(--my, 50%) / 260% 260%; }
 .rare .foil { z-index: 2; opacity: 0.55; filter: brightness(0.62) blur(1px); mix-blend-mode: color-dodge; mask: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), #000, #0003 75%); }
@@ -751,6 +754,17 @@ label.check { display: inline-flex; flex-direction: row; align-items: center; ga
   .hand > :nth-child(4) { --x: 0.58; --y: 0.72; --r: -6deg; }
   .hand > :nth-child(5) { --x: 0; --y: -0.02; --r: 2deg; z-index: 2; }
 }
+
+/* ===== Album ===== */
+.album { --cw: 178px; display: grid; grid-template-columns: repeat(auto-fill, var(--cw)); justify-content: space-between; gap: 18px 14px; margin-bottom: 26px; }
+.album .mon-card { position: relative; left: 0; top: 0; margin: 0; translate: none; rotate: none; box-shadow: 0 4px 10px #0002; content-visibility: auto; }
+.gap { display: grid; place-items: center; aspect-ratio: 5 / 7; border-radius: 12px; border: 2px dashed oklch(0.5 0.03 var(--h) / 0.35); color: var(--muted); font-weight: 700; }
+@media (max-width: 640px) { .album { --cw: calc(50vw - 23px); } }
+.backup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.file-btn { cursor: pointer; }
+.file-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.team-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; }
+.team-tabs .input { width: 220px; }
 
 /* ===== Cabecera de cada pagina, con el color de su Pokemon ===== */
 .banner { position: relative; z-index: 1; margin-top: calc(-1 * var(--top)); padding: calc(var(--top) + 26px) var(--edge) 38px; background: oklch(var(--stage-l) calc(var(--c) * 1.08) var(--h)); --edge: max(clamp(16px, 4vw, 48px), 50vw - 652px); transition: background 0.5s; }

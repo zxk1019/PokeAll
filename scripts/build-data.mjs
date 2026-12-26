@@ -343,10 +343,15 @@ for (const p of pokemon) for (const [aid] of p.ab) {
   if (!abilityHolders.has(aid)) abilityHolders.set(aid, new Set());
   abilityHolders.get(aid).add(p.sp);
 }
+// Evocarrecuerdos no sale en pokemon_abilities.csv: Ogerpon solo la tiene mientras esta teracristalizado
+// (lo dicen los textos de WikiDex y 52poke de ability-effects.json). Va aparte para no ponersela como habilidad normal.
+const TERA = { 303: [1017, 10273, 10274, 10275] };
+for (const [aid, ids] of Object.entries(TERA)) abilityHolders.set(Number(aid), new Set(pokemon.filter(p => ids.includes(p.id)).map(p => p.sp)));
 const abilities = (await csv('abilities')).filter(r => r.is_main_series === '1').map(r => {
   const id = Number(r.id);
   const a = { id, slug: r.identifier, n: abilityNames.get(id) ?? {}, d: abilityFlavor.get(id) ?? {}, gen: Number(r.generation_id) };
   const holders = [...(abilityHolders.get(id) ?? [])];
+  if (TERA[id]) a.tera = TERA[id];
   const chains = new Set(holders.map(sp => speciesById.get(sp).evolution_chain_id));
   if (holders.length === 1) a.ex = 'sp';          // solo la tiene una especie
   else if (holders.length > 1 && chains.size === 1) a.ex = 'line'; // solo una línea evolutiva

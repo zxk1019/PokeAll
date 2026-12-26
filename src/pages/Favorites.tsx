@@ -3,7 +3,7 @@ import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 import { useFavorites } from '../lib/storage';
 import { Page } from '../components/Hero';
-import { CopyNamesButton, PokemonCard, Status } from '../components/ui';
+import { BackupHint, CopyNamesButton, PokemonCard, Status } from '../components/ui';
 
 export function FavoritesPage() {
   const { data: db, error } = useDb();
@@ -24,6 +24,7 @@ export function FavoritesPage() {
           <div className="poke-grid">
             {list.map(p => <PokemonCard key={p.id} p={p} />)}
           </div>
+          <BackupHint />
         </>
       )}
     </Page>

@@ -26,7 +26,7 @@ export const DATA_NAV: LinkCard[] = [
   { path: '/translator', title: 'nav.translator', desc: 'home.translator', mon: 235 },
 ];
 
-const SECTION_OF: Record<string, string> = { pokemon: '/pokedex', item: '/items', ability: '/abilities', move: '/moves', quiz: '/games', cry: '/games', 'higher-lower': '/games', 'type-quiz': '/games', daily: '/games', grid: '/games', top10: '/games', pack: '/games', calc: '/tools', compare: '/tools', speed: '/tools', catch: '/tools', size: '/tools', scan: '/tools' };
+const SECTION_OF: Record<string, string> = { pokemon: '/pokedex', item: '/items', ability: '/abilities', move: '/moves', quiz: '/games', cry: '/games', 'higher-lower': '/games', 'type-quiz': '/games', daily: '/games', grid: '/games', top10: '/games', pack: '/games', album: '/games', calc: '/tools', compare: '/tools', speed: '/tools', catch: '/tools', size: '/tools', scan: '/tools', backup: '/tools' };
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();

@@ -29,7 +29,7 @@ export interface EvoCond {
   chance?: number; fromForm?: number; toForm?: number;
 }
 export interface EvoEdge { from: number; to: number; c: EvoCond[] }
-export interface Ability { id: number; slug: string; n: L; d: L; src?: Src; gen: number; ex?: 'sp' | 'line' }
+export interface Ability { id: number; slug: string; n: L; d: L; src?: Src; gen: number; ex?: 'sp' | 'line'; /** Quien la tiene solo mientras esta teracristalizado */ tera?: number[] }
 export interface Move {
   id: number; slug: string; n: L; d: L; src?: Src; t: number; c: number; p: number | null; a: number | null;
   pp: number | null; pr: number; gen: number; ec?: number; tm?: number;
@@ -59,6 +59,7 @@ export type LearnEntry = [number, number, number];
 export type Learnsets = Record<string, { v: number; m: LearnEntry[] }>;
 export type SearchRow = [string, number, string, string, string, string, string, string | number];
 
+export interface Holder { p: Pokemon; hidden?: boolean; tera?: boolean }
 export interface Db {
   meta: Meta;
   species: Map<number, Species>;
@@ -72,8 +73,8 @@ export interface Db {
   items: Map<number, Item>;
   itemList: Item[];
   evolutions: Record<string, EvoEdge[]>;
-  /** id de habilidad -> Pokémon que la tienen (con si es oculta) */
-  abilityHolders: Map<number, { p: Pokemon; hidden: boolean }[]>;
+  /** id de habilidad -> Pokemon que la tienen (oculta, o solo al teracristalizar) */
+  abilityHolders: Map<number, Holder[]>;
   search: SearchEntry[];
 }
 
@@ -104,11 +105,12 @@ export function loadDb(): Promise<Db> {
       loadJson<Record<string, [number, number]>>('tones'),
     ]);
     for (const p of pokemonList) p.tone = tones[p.id] ?? tones[speciesList[p.sp - 1].forms[0]] ?? [250, 0.012];
-    const abilityHolders = new Map<number, { p: Pokemon; hidden: boolean }[]>();
+    const abilityHolders = new Map<number, Holder[]>();
     for (const p of pokemonList) for (const [aid, hidden] of p.ab) {
       if (!abilityHolders.has(aid)) abilityHolders.set(aid, []);
       abilityHolders.get(aid)!.push({ p, hidden: hidden === 1 });
     }
+    for (const a of abilityList) if (a.tera) abilityHolders.set(a.id, pokemonList.filter(p => a.tera!.includes(p.id)).map(p => ({ p, tera: true })));
     return {
       meta, speciesList, pokemonList, abilityList, moveList, itemList, evolutions, abilityHolders,
       species: byId(speciesList), pokemon: byId(pokemonList), abilities: byId(abilityList),

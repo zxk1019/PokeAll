@@ -1,0 +1,78 @@
+// npm run pages, despues de npm run build (al publicar lo hace GitHub; en local no hace falta): crea un archivo para cada pagina y cada idioma (dist/es/pokemon/6.html...).
+// Todos cargan la misma web, pero cada uno lleva ya su titulo, su descripcion y su imagen: es lo que leen Google, WhatsApp o Discord.
+// Tambien hace las imagenes para compartir (dist/og), el mapa para los buscadores (sitemap.xml) y 404.html.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import sharp from 'sharp';
+import { createServer } from 'vite';
+
+const ROOT = join(import.meta.dirname, '..'), DIST = join(ROOT, 'dist');
+const SITE = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).homepage;
+const data = async name => JSON.parse(await readFile(join(ROOT, 'public', 'data', name + '.json'), 'utf8'));
+const [pokemon, species, items, moves, abilities, meta, tones] = await Promise.all(['pokemon', 'species', 'items', 'moves', 'abilities', 'meta', 'tones'].map(data));
+
+// Los textos de la web estan en TypeScript: los lee Vite. Con su propia cache, para no romper la de npm run dev si esta abierto
+const vite = await createServer({ root: ROOT, cacheDir: join(ROOT, 'node_modules', '.vite-pages'), server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+const { DICTS, LANGS } = await vite.ssrLoadModule('/src/lib/i18n.tsx');
+const { SECTIONS } = await vite.ssrLoadModule('/src/lib/routes.ts');
+await vite.close();
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const short = s => (s.length > 200 ? s.slice(0, 199).trimEnd() + '…' : s);
+const template = await readFile(join(DIST, 'index.html'), 'utf8');
+const TAG = { zh: 'zh-Hans', en: 'en', es: 'es' };
+const urls = [];
+
+/** path: 'pokemon/6' ('' = portada). info: idioma -> { title, text, image } */
+async function page(path, info) {
+  const url = lang => `${SITE}${lang}/${path}`;
+  const others = LANGS.map(l => `<link rel="alternate" hreflang="${TAG[l]}" href="${url(l)}" />`).join('');
+  await Promise.all(LANGS.map(async lang => {
+    const { title, text, image } = info(lang);
+    const set = (html, key, value) => html.replace(new RegExp(`((?:name|property)="${key}" content=")[^"]*`), (_, start) => start + esc(value));
+    let html = template.replace(/<html lang="[^"]*"/, `<html lang="${TAG[lang]}"`)
+      .replace(/<title>[^<]*/, () => '<title>' + esc(title))
+      .replace('</head>', () => `<link rel="canonical" href="${url(lang)}" />${others}</head>`)
+      .replace('</main></div>', () => `</main></div><noscript><h1>${esc(title)}</h1><p>${esc(text)}</p></noscript>`);
+    for (const [key, value] of Object.entries({ description: text, 'og:title': title, 'og:description': text, 'og:url': url(lang) })) html = set(html, key, value);
+    if (image) for (const [key, value] of Object.entries({ 'og:image': SITE + image, 'og:image:width': '600', 'og:image:height': '315', 'og:image:alt': title })) html = set(html, key, value);
+    const file = join(DIST, lang, (path || 'index') + '.html');
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, html);
+    urls.push(url(lang));
+  }));
+}
+
+const t = (lang, key) => DICTS[lang][key];
+await page('', l => ({ title: `PokeAll · ${t(l, 'tagline')}`, text: t(l, 'share') }));
+for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l => ({ title: `${t(l, title)} · PokeAll`, text: text ? t(l, text) : t(l, 'share') }));
+const type = (id, l) => meta.types[id - 1].n[l];
+for (const p of pokemon) {
+  const sp = species[p.sp - 1];
+  await page(`pokemon/${p.id}`, l => ({
+    title: `${p.n[l]} · PokeAll`, image: tones[p.id] && `og/${p.id}.jpg`,
+    text: short(`#${String(p.sp).padStart(4, '0')} · ${p.t.map(id => type(id, l)).join(' / ')} · ${sp.g[l]}${l === 'zh' ? '。' : '. '}${sp.d[l]}`),
+  }));
+}
+for (const [path, list] of [['item', items], ['move', moves], ['ability', abilities]])
+  for (const x of list) await page(`${path}/${x.id}`, l => ({ title: `${x.n[l]} · PokeAll`, text: short(x.d[l] ?? t(l, 'share')) }));
+
+// Direcciones que no existen (o la raiz sin idioma): se abre la web y ella decide
+await writeFile(join(DIST, '404.html'), template);
+await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.sort().map(u => `<url><loc>${u}</loc></url>`).join('\n')}</urlset>`);
+
+// ---------- imagen de cada Pokemon: su miniatura sobre su color, como en su ficha ----------
+/** El color de la cabecera (oklch, como en styles.css) pasado a RGB */
+function rgb(L, C, h) {
+  const a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963 * a + 0.2158 * b) ** 3, m = (L - 0.1056 * a - 0.0639 * b) ** 3, s = (L - 0.0895 * a - 1.2915 * b) ** 3;
+  return [4.0767 * l - 3.3077 * m + 0.231 * s, -1.2685 * l + 2.6098 * m - 0.3413 * s, -0.0042 * l - 0.7034 * m + 1.7076 * s]
+    .map(v => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))));
+}
+await mkdir(join(DIST, 'og'), { recursive: true });
+await Promise.all(Object.entries(tones).map(async ([id, [hue, chroma]]) => {
+  const [r, g, b] = rgb(0.83, chroma * 1.08, hue);
+  const art = await sharp(join(ROOT, 'public', 'thumbs', id + '.webp')).resize(290, 290).toBuffer();
+  await sharp({ create: { width: 600, height: 315, channels: 3, background: { r, g, b } } }).composite([{ input: art }]).jpeg({ quality: 80, mozjpeg: true }).toFile(join(DIST, 'og', id + '.jpg'));
+}));
+console.log(`${urls.length} páginas y ${Object.keys(tones).length} imágenes para compartir`);

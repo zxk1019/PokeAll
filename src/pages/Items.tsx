@@ -55,7 +55,7 @@ export function ItemsPage() {
               {cats.map(([id, c]) => <option key={id} value={id}>{n(c.n)}</option>)}
             </select>
           </label>
-          {(q || pocket || cat) && <a className="link-btn" href="#/items">{t('clear')}</a>}
+          {(q || pocket || cat) && <Link className="link-btn" to="/items">{t('clear')}</Link>}
         </div>
       </div>
     }>

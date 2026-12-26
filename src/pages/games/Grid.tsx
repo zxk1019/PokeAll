@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useDb, type Pokemon } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
-import { Link } from '../../lib/router';
+import { href, Link } from '../../lib/router';
 import { currentStreak, dayKey, finishDay, NO_STATS, type Stats } from '../../lib/daily';
 import { gridPool, makeGrid, type Cat } from '../../lib/grid';
 import { toneStyle } from '../../lib/pokemon';
@@ -55,7 +55,7 @@ export function GridPage() {
   const share = async () => {
     const rows = [0, 3, 6].map(r => cells.slice(r, r + 3).map(c => (c === null ? '⬜' : '🟩')).join(''));
     try {
-      await navigator.clipboard.writeText(`PokeAll 3x3 ${date} ${found}/9 (${tries}/${TRIES})\n${rows.join('\n')}\n${location.href.split('#')[0]}#/grid`);
+      await navigator.clipboard.writeText(`PokeAll 3x3 ${date} ${found}/9 (${tries}/${TRIES})\n${rows.join('\n')}\n${location.origin}${href('/grid')}`);
       setCopied(true);
     } catch { /* sin portapapeles */ }
   };

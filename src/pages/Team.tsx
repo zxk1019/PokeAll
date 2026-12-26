@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
-import { Link, navigate, useLocation } from '../lib/router';
+import { href, Link, navigate, useLocation } from '../lib/router';
 import { TEAM_SIZE, useTeam } from '../lib/storage';
 import { effectiveness, multLabel, toneStyle } from '../lib/pokemon';
 import { speciesName, toShowdown, useCalc } from '../lib/calc';
 import { Page } from '../components/Hero';
-import { CopyNamesButton, Section, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
+import { BackupHint, CopyNamesButton, Section, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { SetEditor } from '../components/SetEditor';
 
@@ -59,7 +59,7 @@ export function TeamPage() {
   const { data: db, error } = useDb();
   const { t, n } = useI18n();
   const { query } = useLocation();
-  const { team, setTeam, add, remove } = useTeam();
+  const { teams, now, select, addTeam, renameTeam, deleteTeam, team, setTeam, add, remove } = useTeam();
   const [copied, setCopied] = useState(false);
   if (!db) return <Status error={error} />;
 
@@ -70,9 +70,11 @@ export function TeamPage() {
   const members = ids.map(id => db.pokemon.get(id)!);
 
   const share = async () => {
-    const url = `${location.origin}${location.pathname}#/team?ids=${team.join(',')}`;
+    const url = location.origin + href(`/team?ids=${team.join(',')}`);
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* sin portapapeles */ }
   };
+
+  const nameOf = (i: number) => teams[i].name || t('team.n', { n: i + 1 });
 
   const rows = db.meta.types.map(ty => {
     const mults = members.map(p => effectiveness(db.meta, ty.id, p.t));
@@ -91,7 +93,17 @@ export function TeamPage() {
       {viewingShared && (
         <div className="note card">
           {t('team.shared')}{' '}
-          <button className="btn primary" onClick={() => { setTeam(sharedIds); navigate('/team', true); }}>{t('team.load')}</button>
+          <button className="btn primary" onClick={() => { if (team.length) addTeam(sharedIds); else setTeam(sharedIds); navigate('/team', true); }}>{t('team.load')}</button>
+        </div>
+      )}
+
+      {!viewingShared && (
+        <div className="team-tabs">
+          <div className="chips" role="group" aria-label={t('team.title')}>
+            {teams.map((_, i) => <button key={i} className={'chip' + (i === now ? ' active' : '')} aria-pressed={i === now} onClick={() => select(i)}>{nameOf(i)}</button>)}
+            <button className="chip" onClick={() => addTeam()}>+ {t('team.new')}</button>
+          </div>
+          {teams.length > 1 && <input className="input" value={teams[now].name} maxLength={24} placeholder={t('team.name')} aria-label={t('team.name')} onChange={e => renameTeam(e.target.value)} />}
         </div>
       )}
 
@@ -115,13 +127,15 @@ export function TeamPage() {
         })}
       </div>
 
-      {members.length === 0 ? <p className="empty">{t('team.empty')}</p> : (
+      {members.length === 0 ? <div className="empty"><p>{t('team.empty')}</p>{teams.length > 1 && <button className="btn" onClick={deleteTeam}>{t('team.delete')}</button>}</div> : (
         <>
           {!viewingShared && (
             <div className="actions">
               <button className="btn" onClick={share}>🔗 {copied ? t('tr.copied') : t('team.share')}</button>
               <CopyNamesButton list={members} />
-              <button className="btn" onClick={() => setTeam([])}>{t('team.clear')}</button>
+              {teams.length > 1
+                ? <button className="btn" onClick={() => { if (confirm(t('team.deleteSure', { x: nameOf(now) }))) deleteTeam(); }}>{t('team.delete')}</button>
+                : <button className="btn" onClick={() => setTeam([])}>{t('team.clear')}</button>}
             </div>
           )}
 
@@ -160,6 +174,7 @@ export function TeamPage() {
             {uncovered.length > 0 && <div className="weak-col m2"><span className="mult">{uncovered.length}</span><span className="weak-label">{t('team.uncovered')}</span><span className="types">{uncovered.map(ty => <TypeBadge key={ty.id} id={ty.id} />)}</span></div>}
             </div>
           </Section>
+          {!viewingShared && <BackupHint />}
         </>
       )}
     </Page>

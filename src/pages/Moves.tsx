@@ -68,7 +68,7 @@ export function MovesPage() {
               {SORTS.map(s => <option key={s} value={s}>{t(s === 'name' ? 'col.name' : `col.${s}` as Key)}</option>)}
             </select>
           </label>
-          {(q || type || cls || gen || sort !== 'name') && <a className="link-btn" href="#/moves">{t('clear')}</a>}
+          {(q || type || cls || gen || sort !== 'name') && <Link className="link-btn" to="/moves">{t('clear')}</Link>}
         </div>
       </div>
     }>

@@ -15,15 +15,15 @@ Web de información Pokémon en chino (simplificado), inglés y español. Todo s
 - **Naturalezas**: qué estadística sube y cuál baja, y qué sabores le gustan.
 - **Traductor**: escribe cualquier nombre y te lo da en los 3 idiomas (con botón de copiar).
 - **Comparar**: hasta 4 Pokémon lado a lado.
-- **Equipo**: 6 Pokémon con su cobertura defensiva y ofensiva; se puede compartir con un enlace. A cada uno se le puede poner nivel, habilidad, objeto, teratipo, naturaleza, EV y movimientos, y copiar el equipo en el formato de texto de Pokémon Showdown.
+- **Equipos**: los que quieras, de 6 Pokémon cada uno, con su cobertura defensiva y ofensiva; se puede compartir con un enlace. A cada uno se le puede poner nivel, habilidad, objeto, teratipo, naturaleza, EV y movimientos, y copiar el equipo en el formato de texto de Pokémon Showdown.
 - **Calculadora de daño**: el daño de los movimientos de un Pokémon contra otro (y al revés), con tiempo, campo, pantallas, cambios de estadísticas, estados y teracristalización. Los cálculos los hace [@smogon/calc](https://github.com/smogon/damage-calc) (MIT), la calculadora de Pokémon Showdown, con las reglas de la 9.ª generación. Se carga al abrir la calculadora o la configuración del equipo, y se guarda de fondo para que también vaya sin internet. Las formas que Showdown no tiene (tótems, Pikachu y Eevee compañero, algunas megas nuevas) no se pueden calcular.
 - **Escáner**: haces una foto (o eliges una) y te dice qué Pokémon es, sin enviarla a ningún sitio. Ver [cómo funciona](#el-escáner).
 - **Tabla de velocidades**: la velocidad final de cada Pokémon y, si eliges el tuyo, a cuáles gana (con objeto, naturaleza, cambios de estadísticas, Viento Afín o parálisis).
 - **Probabilidad de captura**: qué Ball conviene según la vida, el estado, el nivel y la situación, con la fórmula de Escarlata y Púrpura.
 - **Comparador de tamaño**: hasta 5 Pokémon a escala al lado de una persona de tu altura.
 - **Copiar nombres**: en Equipo y Favoritos, un botón copia una tabla con los nombres en chino, pinyin, inglés y español para pegarla en Excel.
-- **Minijuegos**: «Sobre del día» (rasgas un sobre y salen 5 cartas, distintas cada día), «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos», «Pokémon secreto» (uno al día, el mismo para todos, con pistas), «Cuadrícula del día» (3×3 casillas con dos condiciones cada una) y «Tu top 10» (eliges entre dos hasta tener tus favoritos y guardas la imagen).
-- **Favoritos**, modo claro/oscuro y buscador global.
+- **Minijuegos**: «Sobre del día» (rasgas un sobre y salen 5 cartas, distintas cada día, que se guardan en tu álbum), «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos», «Pokémon secreto» (uno al día, el mismo para todos, con pistas), «Cuadrícula del día» (3×3 casillas con dos condiciones cada una) y «Tu top 10» (eliges entre dos hasta tener tus favoritos y guardas la imagen).
+- **Favoritos**, copia de seguridad, modo claro/oscuro y buscador global.
 
 El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu` o `pkq`), por número (`#25`) y con erratas leves (`charmandr`).
 
@@ -58,7 +58,6 @@ Al final te dice cuántos textos faltan. Si algo no está en tu idioma, la web l
 Cada Pokémon tiene su propio color, sacado de su ilustración. `scripts/art.mjs` crea los colores (`public/data/tones.json`) y las miniaturas de las listas (`public/thumbs/`, unos 11 KB cada una en vez de los 100-200 KB de la ilustración). Solo hay que volver a ejecutarlo si salen Pokémon nuevos:
 
 ```bash
-npm install --no-save sharp
 node scripts/art.mjs
 ```
 
@@ -90,13 +89,14 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | Parte | Qué uso | Por qué |
 | --- | --- | --- |
 | Frontend | React 19 + TypeScript + Vite | Lo más usado ahora mismo, arranca rápido y TypeScript avisa de los errores al escribir. |
-| Router | Uno propio con `#` (`src/lib/router.tsx`) | Funciona en cualquier hosting gratuito sin configurar nada. |
+| Router | Uno propio (`src/lib/router.tsx`) | Direcciones normales con el idioma delante: `/es/pokemon/6`. Los enlaces antiguos con `#` siguen funcionando. |
+| Página de cada Pokémon | `scripts/pages.mjs` | Crea un archivo por página e idioma con su título, descripción e imagen, para que Google y WhatsApp las vean por separado. |
 | Estilos | CSS normal con variables (`src/styles.css`) | Sin librerías; modo oscuro con las mismas variables. Las animaciones también son CSS (y View Transitions), y se apagan si el sistema pide menos movimiento. |
 | Letra | [Anybody](https://github.com/etcetera-type/Anybody) (licencia OFL), incluida en la web | Es variable: el nombre de cada Pokémon se estrecha o se ensancha hasta llenar la pantalla. En chino se usa la letra del sistema. |
 | Buscador | Propio (`src/lib/search.ts`) | Para que entienda pinyin, chino, tildes y erratas a la vez. |
 | "Backend" | Script de Node que genera los JSON | Los datos de Pokémon casi no cambian, así que no hace falta un servidor: la web es estática, rápida y gratis de publicar. |
 | Sin internet | Service worker propio (`public/sw.js`) | Guarda la web, los datos y las imágenes. |
-| Guardado | `localStorage` | Favoritos, equipo, idioma, tema y récords y rachas de los minijuegos. |
+| Guardado | `localStorage` | Favoritos, equipos, álbum, idioma, tema y récords y rachas de los minijuegos. Se puede guardar en un archivo desde Herramientas → Copia de seguridad. |
 | Pruebas | [Vitest](https://vitest.dev) (`npm test`) | Comprueban los datos, el buscador, la captura, la calculadora de daño y los juegos diarios. |
 | Publicación | GitHub Actions + GitHub Pages | Cada push a `main` pasa las pruebas, compila y publica la web sola. Si una prueba falla, no se publica. |
 
@@ -111,7 +111,7 @@ Son unos 74 MB que solo se descargan la primera vez que se usa, y luego funciona
 
 ## Publicarla
 
-Se publica sola: cada push a `main` lanza `.github/workflows/deploy.yml`, que hace `npm ci`, `npm test` y `npm run build`, y sube `dist/` a GitHub Pages. Se puede ver cómo va en la pestaña **Actions** del repositorio.
+Se publica sola: cada push a `main` lanza `.github/workflows/deploy.yml`, que hace `npm ci`, `npm test`, `npm run build` y `npm run pages`, y sube `dist/` a GitHub Pages. Se puede ver cómo va en la pestaña **Actions** del repositorio.
 
 Los JSON de `public/data/` no se generan en GitHub (tardaría mucho y depende de otras webs), así que si cambian los datos hay que subirlos también.
 
@@ -119,9 +119,10 @@ Para publicarla en otro sitio (Netlify, Vercel, Cloudflare Pages…):
 
 ```bash
 npm run build
+npm run pages
 ```
 
-y subir la carpeta `dist/`. Como usa rutas relativas y `#`, funciona en cualquier carpeta.
+y subir la carpeta `dist/`. Antes hay que poner la dirección nueva en `homepage` (`package.json`): de ahí salen las rutas y los enlaces. `npm run pages` crea unas 13 000 páginas pequeñas y en Windows tarda casi un minuto; para probar la web en local no hace falta.
 
 ## Estructura
 

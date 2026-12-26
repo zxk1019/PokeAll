@@ -1,8 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { LangProvider } from './lib/i18n';
+import { LangProvider, startLang } from './lib/i18n';
 import './styles.css';
+
+startLang();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,6 +18,6 @@ createRoot(document.getElementById('root')!).render(
 // Solo en producción, para que en desarrollo no se quede nada viejo en caché.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* sin PWA, la web sigue funcionando */ });
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => { /* sin PWA, la web sigue funcionando */ });
   });
 }

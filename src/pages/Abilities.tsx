@@ -36,7 +36,7 @@ export function AbilitiesPage() {
         </div>
         <div className="filter-row wrap">
           <label className="check"><input type="checkbox" checked={!!ex} onChange={e => setEx(e.target.checked ? '1' : '')} /> ★ {t('ab.onlyExclusive')}</label>
-          {(q || gen || ex) && <a className="link-btn" href="#/abilities">{t('clear')}</a>}
+          {(q || gen || ex) && <Link className="link-btn" to="/abilities">{t('clear')}</Link>}
         </div>
       </div>
     }>
@@ -67,8 +67,9 @@ export function AbilityPage({ id }: { id: number }) {
   const a = db.abilities.get(id);
   if (!a) return <div className="page narrow center"><p>{t('ab.notFound')}</p><Link to="/abilities" className="btn">{t('nav.abilities')}</Link></div>;
   const holders = (db.abilityHolders.get(id) ?? []).slice().sort((x, y) => x.p.sp - y.p.sp || x.p.id - y.p.id);
-  const normal = holders.filter(h => !h.hidden);
+  const normal = holders.filter(h => !h.hidden && !h.tera);
   const hidden = holders.filter(h => h.hidden);
+  const tera = holders.filter(h => h.tera);
   const stars = showcase(db, holders.map(h => h.p), 3);
 
   return (
@@ -97,6 +98,12 @@ export function AbilityPage({ id }: { id: number }) {
           <>
             <h3>{t('ab.asNormal')} <span className="muted small">({normal.length})</span></h3>
             <div className="chip-list">{normal.map(h => <PokemonChip key={h.p.id} p={h.p} />)}</div>
+          </>
+        )}
+        {tera.length > 0 && (
+          <>
+            <h3>{t('ab.asTera')} <span className="muted small">({tera.length})</span></h3>
+            <div className="chip-list">{tera.map(h => <PokemonChip key={h.p.id} p={h.p} />)}</div>
           </>
         )}
         {hidden.length > 0 && (

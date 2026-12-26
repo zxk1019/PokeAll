@@ -1,6 +1,5 @@
 // Crea las miniaturas de la Pokedex (public/thumbs/*.webp) y el color de cada Pokemon (public/data/tones.json).
 // Solo hace falta al añadir Pokemon nuevos:
-//   npm install --no-save sharp
 //   node scripts/art.mjs
 // Las ilustraciones se guardan en data-raw/art (no se sube a git), asi se puede cortar y seguir.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
