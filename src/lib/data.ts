@@ -1,6 +1,6 @@
 // Tipos de los JSON que genera scripts/build-data.mjs y funciones para cargarlos.
 import { useEffect, useState } from 'react';
-import { artworkUrl } from './pokemon';
+import type { PageData } from './page-data';
 import { subscribe } from './router';
 import { buildSearchIndex, type SearchEntry } from './search';
 
@@ -78,6 +78,8 @@ export interface Db {
   /** id de habilidad -> Pokemon que la tienen (oculta, o solo al teracristalizar) */
   abilityHolders: Map<number, Holder[]>;
   search: SearchEntry[];
+  /** Quien ilustra el movimiento de la primera pagina, mientras no se sabe quien lo aprende */
+  star?: Pokemon;
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -120,14 +122,17 @@ function makeDb(raw: Raw): Db {
   };
 }
 
-const pageId = () => Number(window.location.pathname.match(/\/pokemon\/(\d+)$/)?.[1]);
-// Al entrar directamente en una ficha, sus datos ya vienen en el html (en desarrollo no)
+const pagePath = () => window.location.pathname.match(/\/(pokemon|item|move|ability)\/\d+$/)?.[0];
+// Al entrar directamente en un Pokemon, objeto, movimiento o habilidad, sus datos ya vienen en el html (en desarrollo no)
 const inPage = globalThis.document?.getElementById('page-data')?.textContent;
-const first = inPage ? { id: pageId(), db: makeDb(JSON.parse(inPage)) } : null;
+const pageJson: PageData | null = inPage ? JSON.parse(inPage) : null;
+const first = pageJson && { path: pagePath(), db: makeDb(pageJson), art: pageJson.art, effects: pageJson.effects };
+if (first) first.db.star = first.db.pokemon.get(pageJson.star ?? 0);
+const onFirst = () => (first?.path === pagePath() ? first : null);
 
-/** Espera a que se vea el dibujo de la ficha (o a que se cambie de pagina), para que el resto de datos no lo retrase */
-const firstShown = (id: number) => Promise.race([
-  new Promise(done => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = img.onerror = done; img.src = artworkUrl(id); }),
+/** Espera a que se vean los dibujos de la cabecera (o a que se cambie de pagina), para que el resto de datos no los retrase */
+const firstShown = (art: string[]) => Promise.race([
+  Promise.all(art.map(src => new Promise(done => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = img.onerror = done; img.src = src; }))),
   new Promise<void>(done => { subscribe(done); }),
   new Promise(done => { setTimeout(done, 3000); }),
 ]);
@@ -135,7 +140,7 @@ const firstShown = (id: number) => Promise.race([
 let dbPromise: Promise<Db> | null = null;
 export function loadDb(): Promise<Db> {
   dbPromise ??= (async () => {
-    if (first) await firstShown(first.id);
+    if (first) await firstShown(first.art);
     const [meta, species, pokemon, abilities, moves, items, evolutions, search, tones] = await Promise.all([
       loadJson<Meta>('meta'), loadJson<Species[]>('species'), loadJson<Pokemon[]>('pokemon'),
       loadJson<Ability[]>('abilities'), loadJson<Move[]>('moves'), loadJson<Item[]>('items'),
@@ -163,12 +168,13 @@ export function usePromise<T>(factory: () => Promise<T>): { data: T | null; erro
   return state;
 }
 
-/** Todos los datos. En la primera ficha, mientras llegan, los que trae su html */
+/** Todos los datos. En la primera pagina, mientras llegan, los que trae su html */
 export function useDb() {
   const all = usePromise(loadDb);
-  return !all.data && first && first.id === pageId() ? { ...all, data: first.db } : all;
+  const page = onFirst();
+  return !all.data && page ? { ...all, data: page.db } : all;
 }
 export const useLearnsets = () => usePromise(() => loadDb().then(() => loadJson<Learnsets>('learnsets')));
 /** Efecto detallado de cada habilidad (lo escriben las wikis): id -> textos por idioma, una línea por párrafo */
 export type AbilityEffect = L & { src: Src };
-export const useAbilityEffects = () => usePromise(() => loadJson<Record<string, AbilityEffect>>('ability-effects'));
+export const useAbilityEffects = () => usePromise(async () => onFirst()?.effects ?? loadJson<Record<string, AbilityEffect>>('ability-effects'));

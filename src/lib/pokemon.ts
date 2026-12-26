@@ -5,7 +5,10 @@ import type { Db, Meta, Pokemon } from './data';
 const SPR = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
 
 export const spriteUrl = (id: number, shiny = false) => `${SPR}/pokemon/${shiny ? 'shiny/' : ''}${id}.png`;
-export const artworkUrl = (id: number, shiny = false) => `${SPR}/pokemon/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`;
+/** Formas cuya ilustracion oficial no tiene PokeAPI y si WikiDex (scripts/art.mjs) */
+const OWN_ART = [10264, 10268];
+export const artworkUrl = (id: number, shiny = false) => (OWN_ART.includes(id) && !shiny
+  ? `${import.meta.env.BASE_URL}art/${id}.webp` : `${SPR}/pokemon/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`);
 /** Miniatura propia de la ilustracion oficial (scripts/art.mjs) */
 export const thumbUrl = (id: number) => `${import.meta.env.BASE_URL}thumbs/${id}.webp`;
 export const itemSpriteUrl = (slug: string) => `${SPR}/items/${slug}.png`;
@@ -42,6 +45,12 @@ export function showcase(db: Db, list: Pokemon[], max: number): Pokemon[] {
   const seen = new Set<number>();
   const rank = (p: Pokemon) => total(p) - (db.species.get(p.sp)?.leg || db.species.get(p.sp)?.myth ? 2000 : 0) - (p.def ? 0 : 1000);
   return [...list].sort((a, b) => rank(b) - rank(a)).filter(p => !seen.has(p.sp) && seen.add(p.sp)).slice(0, max);
+}
+
+/** Quien ilustra un movimiento: uno de los que lo aprenden, mejor si es de su mismo tipo */
+export function moveStar(db: Db, learners: Pokemon[], type: number): Pokemon | undefined {
+  const same = learners.filter(p => p.t.includes(type));
+  return showcase(db, (same.length ? same : learners).sort((a, b) => a.id - b.id), 1)[0];
 }
 
 /** El Pokémon "normal" de una especie (su primera forma). */

@@ -7,9 +7,14 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 const ROOT = join(import.meta.dirname, '..');
-const RAW = join(ROOT, 'data-raw', 'art'), THUMBS = join(ROOT, 'public', 'thumbs');
+const RAW = join(ROOT, 'data-raw', 'art'), THUMBS = join(ROOT, 'public', 'thumbs'), OWN = join(ROOT, 'public', 'art');
 const ART = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork';
-for (const dir of [RAW, THUMBS]) mkdirSync(dir, { recursive: true });
+// Ilustraciones oficiales que PokeAPI no tiene. La web las lee de public/art (OWN_ART en src/lib/pokemon.ts)
+const WIKIDEX = {
+  10264: 'https://images.wikidexcdn.net/mwuploads/wikidex/e/e0/latest/20230305191915/Koraidon_montura_%28dream_world%29.png',
+  10268: 'https://images.wikidexcdn.net/mwuploads/wikidex/b/ba/latest/20230305191918/Miraidon_montura_%28dream_world%29.png',
+};
+for (const dir of [RAW, THUMBS, OWN]) mkdirSync(dir, { recursive: true });
 
 const linear = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 /** Color de sRGB a OKLab, solo a y b (el tono y la viveza) */
@@ -43,10 +48,12 @@ await Promise.all(Array.from({ length: 12 }, async () => {
   while (next < ids.length) {
     const id = ids[next++], file = join(RAW, `${id}.png`);
     if (!existsSync(file)) {
-      const res = await fetch(`${ART}/${id}.png`).catch(() => null);
+      const res = await fetch(WIKIDEX[id] ?? `${ART}/${id}.png`).catch(() => null);
       if (!res?.ok) { missing.push(id); continue; }
       writeFileSync(file, Buffer.from(await res.arrayBuffer()));
     }
+    const own = join(OWN, `${id}.webp`);
+    if (WIKIDEX[id] && !existsSync(own)) await sharp(file).webp({ quality: 85 }).toFile(own);
     tones[id] = await tone(file);
     const thumb = join(THUMBS, `${id}.webp`);
     if (!existsSync(thumb)) await sharp(file).resize(256, 256).webp({ quality: 72 }).toFile(thumb);

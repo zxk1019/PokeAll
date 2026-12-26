@@ -90,7 +90,7 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | --- | --- | --- |
 | Frontend | React 19 + TypeScript + Vite | Lo más usado ahora mismo, arranca rápido y TypeScript avisa de los errores al escribir. |
 | Router | Uno propio (`src/lib/router.tsx`) | Direcciones normales con el idioma delante: `/es/pokemon/6`. Los enlaces antiguos con `#` siguen funcionando. |
-| Página de cada Pokémon | `scripts/pages.mjs` | Crea un archivo por página e idioma con su título, descripción e imagen, para que Google y WhatsApp las vean por separado. El de cada Pokémon lleva dentro sus datos (`src/lib/page-data.ts`), así su ficha se ve sin esperar a los de toda la web. |
+| Página de cada Pokémon | `scripts/pages.mjs` | Crea un archivo por página e idioma con su título, descripción e imagen, para que Google y WhatsApp las vean por separado. El de cada Pokémon, objeto, movimiento y habilidad lleva dentro sus datos (`src/lib/page-data.ts`), así se ve sin esperar a los de toda la web. |
 | Estilos | CSS normal con variables (`src/styles.css`) | Sin librerías; modo oscuro con las mismas variables. Las animaciones también son CSS (y View Transitions), y se apagan si el sistema pide menos movimiento. |
 | Letra | [Anybody](https://github.com/etcetera-type/Anybody) (licencia OFL), incluida en la web | Es variable: el nombre de cada Pokémon se estrecha o se ensancha hasta llenar la pantalla. En chino se usa la letra del sistema. |
 | Buscador | Propio (`src/lib/search.ts`) | Para que entienda pinyin, chino, tildes y erratas a la vez. |
@@ -132,6 +132,7 @@ scripts/            descarga y conversión de datos, versión de la caché
 data-extra/         textos sacados de otras webs (los que faltan en PokeAPI)
 public/data/        JSON generados (los usa la web)
 public/thumbs/      miniaturas de las ilustraciones
+public/art/         las 2 ilustraciones que PokeAPI no tiene (de WikiDex)
 public/sw.js        service worker (modo sin internet)
 public/share.jpg    imagen que sale al compartir el enlace
 src/lib/            datos, buscador, idiomas, router, guardado
@@ -151,4 +152,4 @@ public/scan/        modelo del escáner (58 MB, solo se descarga al usarlo)
 
 ## Aviso
 
-Proyecto fan sin ánimo de lucro. Pokémon y sus nombres © Nintendo, Creatures Inc. y GAME FREAK. Las imágenes y los gritos se cargan del repositorio de PokeAPI (las miniaturas están copiadas en este). Los textos que faltaban en PokeAPI salen de 52poké Wiki y WikiDex (CC BY-NC-SA 3.0, por eso el proyecto tiene que seguir siendo sin ánimo de lucro), Pokémon Database y Serebii.
+Proyecto fan sin ánimo de lucro. Pokémon y sus nombres © Nintendo, Creatures Inc. y GAME FREAK. Las imágenes y los gritos se cargan del repositorio de PokeAPI (las miniaturas están copiadas en este; dos formas de Koraidon y Miraidon salen de WikiDex). Los textos que faltaban en PokeAPI salen de 52poké Wiki y WikiDex (CC BY-NC-SA 3.0, por eso el proyecto tiene que seguir siendo sin ánimo de lucro), Pokémon Database y Serebii.

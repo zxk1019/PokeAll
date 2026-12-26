@@ -3,7 +3,7 @@ import { useDb, useLearnsets, type Move, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
-import { showcase, typeSlug } from '../lib/pokemon';
+import { moveStar, typeSlug } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
 import { Artwork, Desc, PokemonChip, Section, Status, Types } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
@@ -118,10 +118,7 @@ export function MovePage({ id }: { id: number }) {
   const m = db.moves.get(id);
   if (!m) return <div className="page narrow center"><p>{t('mv.notFound')}</p><Link to="/moves" className="btn">{t('nav.moves')}</Link></div>;
   const tm = m.tm ? db.items.get(m.tm) : undefined;
-  // Lo ilustra uno de los que lo aprenden, mejor si es de su mismo tipo
-  const all = learners ? [...learners.values()].flat().map(l => l.p) : [];
-  const same = all.filter(p => p.t.includes(m.t));
-  const [star] = showcase(db, same.length ? same : all, 1);
+  const star = learners ? moveStar(db, [...learners.values()].flat().map(l => l.p), m.t) : db.star;
 
   return (
     <div className={`toned t-${typeSlug(m.t)}`}>

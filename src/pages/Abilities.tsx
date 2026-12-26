@@ -90,7 +90,7 @@ export function AbilityPage({ id }: { id: number }) {
         {a.ex && <p className="note gold-note">★ {t(`ab.ex.${a.ex}.long` as Key)}</p>}
       </Section>
       <Section title={t('ab.effect')}>
-        <EffectText id={id} />
+        <EffectText key={id} id={id} />
       </Section>
       <Section title={t('ab.holders')}>
         {holders.length === 0 && <p className="muted">{t('ab.none')}</p>}

@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from 'react';
-import { useDb } from '../lib/data';
+import { useDb, type Db, type Item } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
@@ -9,6 +9,8 @@ import { Desc, ItemIcon, PokemonChip, Section, Status, TypeBadge } from '../comp
 import { MoveClass } from '../components/Learnset';
 
 /** Cada categoria de objetos tiene su color */
+/** Las MT no traen texto propio: en el juego enseñan el del movimiento */
+const textOf = (db: Db, it: Item) => ({ ...db.moves.get(it.tm ?? 0)?.d, ...it.d });
 const catTone = (cat: number) => ({ '--h': Math.round(cat * 137.5) % 360, '--c': 0.1 }) as CSSProperties;
 
 export function ItemsPage() {
@@ -65,7 +67,7 @@ export function ItemsPage() {
           <Link key={it.id} to={`/item/${it.id}`} className="tile item-tile" style={catTone(it.cat)}>
             <ItemIcon slug={it.slug} size={90} />
             <strong>{n(it.n)}</strong>
-            <span className="clamp">{n(it.d) !== '?' ? n(it.d) : n(db.meta.itemCats[it.cat]?.n)}</span>
+            <span className="clamp">{n(textOf(db, it))}</span>
           </Link>
         ))}
       </div>
@@ -95,8 +97,7 @@ export function ItemPage({ id }: { id: number }) {
         } />
       <div className="page">
       <Section title={t('col.description')}>
-        {/* Las MT no traen texto propio: en el juego enseñan el del movimiento */}
-        <Desc text={move ? { ...move.d, ...it.d } : it.d} src={move ? { ...move.src, ...it.src } : it.src} />
+        <Desc text={textOf(db, it)} src={move ? { ...move.src, ...it.src } : it.src} />
       </Section>
 
       {move && (

@@ -9,10 +9,13 @@ import { createServer } from 'vite';
 const ROOT = join(import.meta.dirname, '..'), DIST = join(ROOT, 'dist');
 const SITE = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).homepage;
 const data = async name => JSON.parse(await readFile(join(ROOT, 'public', 'data', name + '.json'), 'utf8'));
-const [pokemon, species, items, moves, abilities, evolutions, meta, tones] = await Promise.all(['pokemon', 'species', 'items', 'moves', 'abilities', 'evolutions', 'meta', 'tones'].map(data));
+const names = ['pokemon', 'species', 'items', 'moves', 'abilities', 'evolutions', 'meta', 'tones', 'learnsets', 'ability-effects'];
+const [pokemon, species, items, moves, abilities, evolutions, meta, tones, learnsets, effects] = await Promise.all(names.map(data));
+const raw = { pokemon, species, items, moves, abilities, evolutions, meta, tones, learnsets, effects };
 
 // Los textos de la web estan en TypeScript: los lee Vite. Con su propia cache, para no romper la de npm run dev si esta abierto
 const vite = await createServer({ root: ROOT, cacheDir: join(ROOT, 'node_modules', '.vite-pages'), server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+globalThis.matchMedia = () => ({ matches: false }); // la usa src/lib/pokemon.ts y aqui no hay navegador
 const { DICTS, LANGS } = await vite.ssrLoadModule('/src/lib/i18n.tsx');
 const { SECTIONS } = await vite.ssrLoadModule('/src/lib/routes.ts');
 const { pageData } = await vite.ssrLoadModule('/src/lib/page-data.ts');
@@ -44,22 +47,24 @@ async function page(path, info, head = '') {
   }));
 }
 
+/** Con los datos dentro, la pagina se dibuja sin esperar a los de toda la web */
+const withData = (section, id) => '<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin /><script type="application/json" id="page-data">'
+  + JSON.stringify(pageData(raw, section, id)).replaceAll('<', '\\u003c') + '</script>';
 const t = (lang, key) => DICTS[lang][key];
 await page('', l => ({ title: `PokeAll · ${t(l, 'tagline')}`, text: t(l, 'share') }));
 for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l => ({ title: `${t(l, title)} · PokeAll`, text: text ? t(l, text) : t(l, 'share') }));
 const type = (id, l) => meta.types[id - 1].n[l];
 for (const p of pokemon) {
   const sp = species[p.sp - 1];
-  // Con los datos dentro, la ficha se dibuja sin esperar a los de toda la web
-  const json = JSON.stringify(pageData({ pokemon, species, items, moves, abilities, evolutions, meta, tones }, p.id)).replaceAll('<', '\\u003c');
   const thumb = tones[p.id] ? `<link rel="preload" as="image" href="${new URL(SITE).pathname}thumbs/${p.id}.webp" />` : '';
   await page(`pokemon/${p.id}`, l => ({
     title: `${p.n[l]} · PokeAll`, image: tones[p.id] && `og/${p.id}.jpg`,
     text: short(`#${String(p.sp).padStart(4, '0')} · ${p.t.map(id => type(id, l)).join(' / ')} · ${sp.g[l]}${l === 'zh' ? '。' : '. '}${sp.d[l]}`),
-  }), `${thumb}<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin /><script type="application/json" id="page-data">${json}</script>`);
+  }), thumb + withData('pokemon', p.id));
 }
+const moveText = new Map(moves.map(m => [m.id, m.d])); // las MT enseñan el texto de su movimiento
 for (const [path, list] of [['item', items], ['move', moves], ['ability', abilities]])
-  for (const x of list) await page(`${path}/${x.id}`, l => ({ title: `${x.n[l]} · PokeAll`, text: short(x.d[l] ?? t(l, 'share')) }));
+  for (const x of list) await page(`${path}/${x.id}`, l => ({ title: `${x.n[l]} · PokeAll`, text: short(x.d[l] ?? moveText.get(x.tm)?.[l] ?? t(l, 'share')) }), withData(path, x.id));
 
 // Direcciones que no existen (o la raiz sin idioma): se abre la web y ella decide
 await writeFile(join(DIST, '404.html'), template);
