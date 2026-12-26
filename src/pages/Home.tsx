@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
-import { useDb, type Db } from '../lib/data';
+import { useDb, type Db, type L } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 import { Stage } from '../components/Stage';
@@ -25,6 +25,7 @@ function Hero({ db }: { db: Db }) {
   const cast = [daily, ...FAMOUS.filter(id => id !== daily)];
   const [{ id, from }, setShow] = useState<{ id: number; from?: [number, number] }>({ id: daily });
   const p = db.pokemon.get(id)!;
+  const d = db.species.get(p.sp)!.d as L | undefined; // llega despues que el resto
 
   const pick = (next: number, e: MouseEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -46,7 +47,7 @@ function Hero({ db }: { db: Db }) {
         {id === daily && <p className="stage-note">{t('home.daily')}</p>}
         <p className="second-name">{n(p.n)}</p>
         <Types ids={p.t} />
-        <Desc text={db.species.get(p.sp)!.d} />
+        {d ? <Desc text={d} /> : <div className="desc wait" />}
       </div>
       <div className="stage-actions">
         <button className="btn" onClick={e => pick(randomInt(db.speciesList.length) + 1, e)}>{t('home.random')}</button>
@@ -80,7 +81,7 @@ export function Home() {
         <div className="home-head">
           <div>
             <h2>{t('home.dexTitle', { n: db.speciesList.length })}</h2>
-            <p>{t('home.subtitle', { p: db.speciesList.length, i: db.itemList.length, a: db.abilityList.length, m: db.moveList.length })}</p>
+            <p>{t('home.subtitle', { p: db.speciesList.length, ...db.meta.counts })}</p>
           </div>
           <nav className="chips" aria-label={t('dex.type')}>
             {db.meta.types.map(ty => <Link key={ty.id} to={`/pokedex?type=${ty.id}`} className={`chip type-chip t-${typeSlug(ty.id)}`}>{n(ty.n)}</Link>)}

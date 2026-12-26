@@ -636,8 +636,11 @@ console.log('Guardando en public/data/ ...');
 await save('meta', {
   generated: new Date().toISOString().slice(0, 10),
   types, eff, generations, natures, eggGroups, regions, locs, itemCats, pockets, vgNames,
+  counts: { i: items.length, a: abilities.length, m: moves.length },
 });
 await save('species', species);
+// Las especies sin sus textos: con esto (y los Pokemon) ya se ven la portada y la Pokedex
+await save('dex', species.map(({ d, g, src, ...s }) => s));
 await save('pokemon', pokemon);
 await save('evolutions', evolutions);
 await save('abilities', abilities);

@@ -334,6 +334,7 @@ select { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border)
 @media (min-width: 901px) { .second-name { min-width: min-content; } }
 .stage-facts .desc { margin-top: 14px; font-weight: 500; }
 .stage-facts .desc p:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.stage-facts .desc.wait { min-height: 4lh; }
 .stage-facts .fallback-note { color: inherit; opacity: 0.75; }
 .stage-facts .fallback-note a { color: inherit; text-decoration: underline; }
 .stage-note { display: inline-block; margin: 0 0 12px; padding: 5px 13px; border-radius: 999px; background: var(--glass); font-weight: 700; font-size: 0.9rem; }

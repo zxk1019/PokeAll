@@ -183,7 +183,7 @@ export function Pokedex() {
         </div>
       </div>
 
-      {movesParam && !learnsets ? <Status error={learnError} /> : <>
+      {(movesParam && !learnsets) || (q.trim() && !db.search.length) ? <Status error={learnError ?? error} /> : <>
       <p className="muted count">{t('dex.count', { n: list.length })}</p>
       {list.length === 0 ? <p className="empty">{t('dex.empty')}</p> : (
         <div className="poke-grid">

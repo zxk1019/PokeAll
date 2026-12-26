@@ -9,6 +9,8 @@ const EVENT = 'app:navigate';
 
 const inside = () => window.location.pathname.slice(BASE.length);
 const getUrl = () => '/' + inside().replace(LANG, '').replace(/^\/|\/$|\.html$/g, '') + window.location.search;
+/** La pagina en la que estamos, sin idioma ni filtros: '/pokedex' */
+export const urlPath = () => getUrl().split('?')[0];
 /** El idioma de la direccion */
 export const urlLang = () => inside().match(LANG)?.[1] as Lang | undefined;
 /** '/pokemon/25' -> '/PokeAll/es/pokemon/25' */

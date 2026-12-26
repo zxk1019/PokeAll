@@ -32,7 +32,7 @@ export function pageData(raw: AllData, section: Section, id: number): PageData {
   let edges: Raw['evolutions'][string] = [];
   const chain = section === 'pokemon' ? raw.species[byId.get(id)!.sp - 1].chain : 0;
   const { types, eff, generations, eggGroups, regions, locs } = raw.meta;
-  const meta: Raw['meta'] = { generated: '', types, eff, generations, eggGroups: {}, regions: {}, locs: {}, natures: [], itemCats: {}, pockets: {}, vgNames: {} };
+  const meta: Raw['meta'] = { generated: '', counts: raw.meta.counts, types, eff, generations, eggGroups: {}, regions: {}, locs: {}, natures: [], itemCats: {}, pockets: {}, vgNames: {} };
 
   if (section === 'pokemon') {
     const p = byId.get(id)!;

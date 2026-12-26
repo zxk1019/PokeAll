@@ -1,7 +1,7 @@
 // Tipos de los JSON que genera scripts/build-data.mjs y funciones para cargarlos.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { PageData } from './page-data';
-import { subscribe } from './router';
+import { subscribe, urlPath } from './router';
 import { buildSearchIndex, type SearchEntry } from './search';
 
 export type Lang = 'zh' | 'en' | 'es';
@@ -44,6 +44,8 @@ export interface TypeInfo { id: number; slug: string; n: L }
 export interface Nature { id: number; slug: string; n: L; up: number; down: number; likes: number; hates: number }
 export interface Meta {
   generated: string;
+  /** Cuantos objetos, habilidades y movimientos hay */
+  counts: { i: number; a: number; m: number };
   types: TypeInfo[];
   /** eff[atacante-1][defensor-1] = 0 | 0.5 | 1 | 2 */
   eff: number[][];
@@ -137,10 +139,30 @@ const firstShown = (art: string[]) => Promise.race([
   new Promise(done => { setTimeout(done, 3000); }),
 ]);
 
+/** La portada y la Pokedex se ven solo con los Pokemon: mientras llega el resto usan una base de datos sin textos, objetos ni movimientos */
+const inDex = () => !!globalThis.document && ['/', '/pokedex'].includes(urlPath());
+async function loadDex(): Promise<Db> {
+  const [meta, species, pokemon, tones] = await Promise.all([
+    loadJson<Meta>('meta'), loadJson<Species[]>('dex'), loadJson<Pokemon[]>('pokemon'), loadJson<Record<string, [number, number]>>('tones'),
+  ]);
+  return makeDb({ meta, species, pokemon, tones, abilities: [], moves: [], items: [], evolutions: {}, search: [] });
+}
+
+// Lo que ven los componentes: la base de datos entera, la de la portada y la Pokedex, o el error
+let full: Db | null = null, dex: Db | null = null, failed: string | null = null;
+const watchers = new Set<() => void>();
+const changed = () => watchers.forEach(run => run());
+
 let dbPromise: Promise<Db> | null = null;
 export function loadDb(): Promise<Db> {
   dbPromise ??= (async () => {
     if (first) await firstShown(first.art);
+    else if (inDex()) {
+      dex = await loadDex();
+      changed();
+      await new Promise(done => { setTimeout(done); }); // que se dibuje
+      await firstShown([...document.querySelectorAll<HTMLImageElement>('.big img, .banner-art img')].map(img => img.src));
+    }
     const [meta, species, pokemon, abilities, moves, items, evolutions, search, tones] = await Promise.all([
       loadJson<Meta>('meta'), loadJson<Species[]>('species'), loadJson<Pokemon[]>('pokemon'),
       loadJson<Ability[]>('abilities'), loadJson<Move[]>('moves'), loadJson<Item[]>('items'),
@@ -149,7 +171,10 @@ export function loadDb(): Promise<Db> {
     ]);
     return makeDb({ meta, species, pokemon, abilities, moves, items, evolutions, search, tones });
   })();
-  dbPromise.catch(() => { dbPromise = null; });
+  dbPromise.then(
+    db => { full = db; failed = null; },
+    err => { dbPromise = null; failed = String(err?.message ?? err); },
+  ).then(changed);
   return dbPromise;
 }
 
@@ -168,11 +193,16 @@ export function usePromise<T>(factory: () => Promise<T>): { data: T | null; erro
   return state;
 }
 
-/** Todos los datos. En la primera pagina, mientras llegan, los que trae su html */
+const watch = (run: () => void) => {
+  watchers.add(run);
+  loadDb().catch(() => {});
+  return () => { watchers.delete(run); };
+};
+/** Todos los datos. Mientras llegan, los que trae el html de la primera pagina o los de la portada y la Pokedex */
 export function useDb() {
-  const all = usePromise(loadDb);
-  const page = onFirst();
-  return !all.data && page ? { ...all, data: page.db } : all;
+  const data = useSyncExternalStore(watch, () => full ?? onFirst()?.db ?? (dex && inDex() ? dex : null));
+  const error = useSyncExternalStore(watch, () => failed);
+  return { data, error };
 }
 export const useLearnsets = () => usePromise(() => loadDb().then(() => loadJson<Learnsets>('learnsets')));
 /** Efecto detallado de cada habilidad (lo escriben las wikis): id -> textos por idioma, una línea por párrafo */

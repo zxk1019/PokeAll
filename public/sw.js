@@ -11,7 +11,7 @@ const MAX_IMAGES = 2500;
 // Si cambia algun archivo de scan/, hay que cambiarle el nombre.
 const SCAN = 'pokeall-scan';
 
-const DATA = ['meta', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search', 'tones']
+const DATA = ['meta', 'dex', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search', 'tones']
   .map(name => `./data/${name}.json`);
 
 self.addEventListener('install', event => {

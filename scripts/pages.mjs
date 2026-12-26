@@ -23,7 +23,9 @@ await vite.close();
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const short = s => (s.length > 200 ? s.slice(0, 199).trimEnd() + '…' : s);
-const template = await readFile(join(DIST, 'index.html'), 'utf8');
+// La portada y la Pokedex piden sus datos a la vez que el codigo de la web, sin esperar a que arranque
+const dexData = ['meta', 'dex', 'pokemon', 'tones'].map(f => `<link rel="preload" as="fetch" href="${new URL(SITE).pathname}data/${f}.json" crossorigin />`).join('');
+const template = (await readFile(join(DIST, 'index.html'), 'utf8')).replace(dexData, '');
 const TAG = { zh: 'zh-Hans', en: 'en', es: 'es' };
 const urls = [];
 
@@ -51,8 +53,8 @@ async function page(path, info, head = '') {
 const withData = (section, id) => '<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin /><script type="application/json" id="page-data">'
   + JSON.stringify(pageData(raw, section, id)).replaceAll('<', '\\u003c') + '</script>';
 const t = (lang, key) => DICTS[lang][key];
-await page('', l => ({ title: `PokeAll · ${t(l, 'tagline')}`, text: t(l, 'share') }));
-for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l => ({ title: `${t(l, title)} · PokeAll`, text: text ? t(l, text) : t(l, 'share') }));
+await page('', l => ({ title: `PokeAll · ${t(l, 'tagline')}`, text: t(l, 'share') }), dexData);
+for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l => ({ title: `${t(l, title)} · PokeAll`, text: text ? t(l, text) : t(l, 'share') }), path === 'pokedex' ? dexData : '');
 const type = (id, l) => meta.types[id - 1].n[l];
 for (const p of pokemon) {
   const sp = species[p.sp - 1];
@@ -66,8 +68,9 @@ const moveText = new Map(moves.map(m => [m.id, m.d])); // las MT enseñan el tex
 for (const [path, list] of [['item', items], ['move', moves], ['ability', abilities]])
   for (const x of list) await page(`${path}/${x.id}`, l => ({ title: `${x.n[l]} · PokeAll`, text: short(x.d[l] ?? moveText.get(x.tm)?.[l] ?? t(l, 'share')) }), withData(path, x.id));
 
-// Direcciones que no existen (o la raiz sin idioma): se abre la web y ella decide
+// Direcciones que no existen: se abre la web y ella decide. La raiz (sin idioma) abre la portada
 await writeFile(join(DIST, '404.html'), template);
+await writeFile(join(DIST, 'index.html'), template.replace('</head>', dexData + '</head>'));
 await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.sort().map(u => `<url><loc>${u}</loc></url>`).join('\n')}</urlset>`);
 
 // ---------- imagen de cada Pokemon: su miniatura sobre su color, como en su ficha ----------
