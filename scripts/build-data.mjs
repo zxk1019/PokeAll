@@ -164,8 +164,8 @@ const formRows = await csv('pokemon_forms');
 const formNames = await names('pokemon_form_names', 'pokemon_form_id', 'local_language_id', 'form_name');
 const formFullNames = await names('pokemon_form_names', 'pokemon_form_id', 'local_language_id', 'pokemon_name');
 const formById = new Map(formRows.map(r => [Number(r.id), r]));
-const defaultFormOf = new Map(); // pokemon id -> fila de su forma por defecto
-for (const f of formRows) if (f.is_default === '1') defaultFormOf.set(Number(f.pokemon_id), f);
+const defaultFormOf = new Map(); // pokemon id -> fila de su forma por defecto (o la primera: en las de Koraidon y Miraidon no hay ninguna marcada)
+for (const f of formRows) if (f.is_default === '1' || !defaultFormOf.has(Number(f.pokemon_id))) defaultFormOf.set(Number(f.pokemon_id), f);
 
 const typesBy = groupBy(await csv('pokemon_types'), r => Number(r.pokemon_id));
 const statsBy = groupBy(await csv('pokemon_stats'), r => Number(r.pokemon_id));
