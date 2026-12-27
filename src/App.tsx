@@ -34,6 +34,7 @@ import { AlbumPage } from './pages/games/Album';
 import { BackupPage } from './pages/Backup';
 import { AccountPage } from './pages/Account';
 import { PrivacyPage } from './pages/Privacy';
+import { SupportPage } from './pages/Support';
 import { FavoritesPage } from './pages/Favorites';
 import { SearchPage } from './pages/SearchPage';
 
@@ -87,6 +88,7 @@ function Route() {
     case 'backup': return <BackupPage />;
     case 'account': return <AccountPage />;
     case 'privacy': return <PrivacyPage />;
+    case 'support': return <SupportPage />;
     case 'favorites': return <FavoritesPage />;
     case 'search': return <SearchPage />;
     default: return <NotFound />;

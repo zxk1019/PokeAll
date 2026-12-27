@@ -121,6 +121,10 @@ Todo se guarda siempre en el navegador; con sesión, también en un documento po
 
 Para probarlas en local sin tocar el Firebase real: ese archivo con `null`, `npx firebase-tools emulators:start --only auth,firestore --project demo-pokeall` en una carpeta con un `firebase.json` que use esas reglas, y `npm run dev`.
 
+### Asistencia
+
+El formulario de `src/pages/Support.tsx` llega por correo a través de [Web3Forms](https://web3forms.com/), porque la web no tiene servidor. `ACCESS_KEY` es pública: solo dice a qué buzón va el mensaje, sin enseñar la dirección.
+
 ## Publicarla
 
 Se publica sola: cada push a `main` lanza `.github/workflows/deploy.yml`, que hace `npm ci`, `npm test`, `npm run build` y `npm run pages`, y sube `dist/` a GitHub Pages. Se puede ver cómo va en la pestaña **Actions** del repositorio.

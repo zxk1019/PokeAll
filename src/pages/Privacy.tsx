@@ -1,4 +1,5 @@
 import { useI18n, type Key } from '../lib/i18n';
+import { Link } from '../lib/router';
 import { Page } from '../components/Hero';
 import { Section } from '../components/ui';
 
@@ -11,10 +12,11 @@ export function PrivacyPage() {
       <Section title={t('privacy.head')}>
         <dl className="facts stacked">
           {PARTS.map(p => (
-            <div key={p}><dt>{t(`privacy.${p}` as Key)}</dt><dd>{t(`privacy.${p}.text` as Key)} {p === 'who' && <a href="https://github.com/zxk1019/PokeAll/issues">GitHub</a>}</dd></div>
+            <div key={p}><dt>{t(`privacy.${p}` as Key)}</dt><dd>{t(`privacy.${p}.text` as Key)} {p === 'who' && <Link to="/support">{t('support.title')}</Link>}</dd></div>
           ))}
         </dl>
       </Section>
+      <Section title={t('privacy.support')}><p>{t('privacy.support.text')}</p></Section>
     </Page>
   );
 }
