@@ -84,11 +84,15 @@ export function SetEditor({ calc, p, value, onChange }: { calc: Calc; p: Pokemon
       <fieldset className="set-evs">
         <legend>{t('set.evs')} <span className="muted small">{t('set.evsLeft', { x: MAX_TOTAL - total })}</span></legend>
         {STAT_KEYS.map((k, i) => (
-          <label key={k}>
-            <span>{statName(i)}</span>
-            <NumberInput value={s.evs[i]} min={0} max={MAX_EV} step={4} onChange={v => setEv(i, v)} />
+          <div key={k}>
+            <label>
+              <span>{statName(i)}</span>
+              <NumberInput value={s.evs[i]} min={0} max={MAX_EV} step={4} onChange={v => setEv(i, v)} />
+            </label>
+            {/* Al maximo de un toque, y otra vez a 0 */}
+            <button type="button" className="btn small" aria-label={`${statName(i)}: ${s.evs[i] ? 0 : MAX_EV} ${t('set.evs')}`} onClick={() => setEv(i, s.evs[i] ? 0 : MAX_EV)}>{s.evs[i] ? 0 : MAX_EV}</button>
             {stats && <span className="set-stat" title={t('set.finalStat')}>{stats[k]}</span>}
-          </label>
+          </div>
         ))}
       </fieldset>
 

@@ -4,9 +4,9 @@ import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { useFavorites, useScanned } from '../lib/storage';
-import { defaultPokemon, total, typeSlug } from '../lib/pokemon';
+import { defaultPokemon, effectiveness, total, typeSlug } from '../lib/pokemon';
 import { Page } from '../components/Hero';
-import { Chips, PokemonCard, Status } from '../components/ui';
+import { Chips, PokemonCard, Status, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 
 const MAX_MOVES = 4;
@@ -189,6 +189,9 @@ export function Pokedex() {
 
       {(movesParam && !learnsets) || (q.trim() && !db.search.length) ? <Status error={learnError ?? error} /> : <>
       <p className="muted count">{t('dex.count', { n: list.length })}</p>
+      {types.length > 0 && (
+        <p className="against">{t('dex.against', { x: types.map(id => n(db.meta.types[id - 1].n)).join(' / ') })} <Types ids={db.meta.types.filter(a => effectiveness(db.meta, a.id, types) > 1).map(a => a.id)} /></p>
+      )}
       {list.length === 0 ? <p className="empty">{t('dex.empty')}</p> : (
         <div className="poke-grid">
           {list.map(p => <PokemonCard key={p.id} p={p} showFav />)}

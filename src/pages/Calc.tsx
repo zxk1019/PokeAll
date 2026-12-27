@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useDb, type Db, type Move } from '../lib/data';
 import { useI18n } from '../lib/i18n';
+import { Link } from '../lib/router';
 import { useStored, useTeam, type PokeSet } from '../lib/storage';
 import { moveName, speciesName, toCalcPokemon, useCalc, withDefaults, type Calc } from '../lib/calc';
 import { toneStyle, typeSlug } from '../lib/pokemon';
@@ -46,6 +47,7 @@ export function CalcPage() {
       </div>
       <div className="actions">
         <button className="btn" onClick={() => upd({ a: state.b, b: state.a })}>⇄ {t('calc.swap')}</button>
+        <Link to="/speed" className="btn">⚡ {t('speed.title')}</Link>
       </div>
 
       <Section title={t('calc.field')}>

@@ -111,8 +111,8 @@ export function PokemonPage({ id }: { id: number }) {
         <FavButton id={p.id} />
         <button className="btn" onClick={playCry}>🔊 {t('pk.cry')}</button>
         <SpeakButton speech={speech} onSay={() => speech.say(speechOf(p, sp, nl))} />
-        <button className="btn" disabled={team.has(p.id) || team.isFull} onClick={() => team.add(p.id)}>
-          ⬡ {team.has(p.id) ? t('pk.inTeam') : team.isFull ? t('pk.teamFull') : t('pk.addTeam')}
+        <button className="btn" disabled={!team.has(p.id) && team.isFull} onClick={() => (team.has(p.id) ? navigate('/team') : team.add(p.id))}>
+          {team.has(p.id) ? '✓ ' + t('pk.inTeam') : '⬡ ' + t(team.isFull ? 'pk.teamFull' : 'pk.addTeam')}
         </button>
         <Link className="btn" to={`/compare?ids=${p.id}`}>⇄ {t('pk.compare')}</Link>
       </div>

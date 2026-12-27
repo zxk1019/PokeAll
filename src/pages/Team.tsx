@@ -133,6 +133,7 @@ export function TeamPage() {
             <div className="actions">
               <button className="btn" onClick={share}>🔗 {copied ? t('tr.copied') : t('team.share')}</button>
               <CopyNamesButton list={members} />
+              <Link to="/speed" className="btn">⚡ {t('speed.title')}</Link>
               {teams.length > 1
                 ? <button className="btn" onClick={() => { if (confirm(t('team.deleteSure', { x: nameOf(now) }))) deleteTeam(); }}>{t('team.delete')}</button>
                 : <button className="btn" onClick={() => setTeam([])}>{t('team.clear')}</button>}

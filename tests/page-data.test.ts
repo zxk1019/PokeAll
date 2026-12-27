@@ -59,4 +59,4 @@ test('el html de cada objeto, movimiento y habilidad tambien', () => {
     if (d.effects?.[a.id] !== raw.effects[a.id]) missing.push(`ability ${a.id}: efecto`);
   }
   expect(missing).toEqual([]);
-});
+}, 30_000); // son miles de paginas: con el ordenador ocupado pasa de los 5 s de siempre

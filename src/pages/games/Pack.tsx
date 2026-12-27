@@ -79,7 +79,7 @@ export function PackPage() {
         </div>
       )}
       {state === 'closed' && <button className="btn primary pack-open-btn" onClick={open}>{t('pack.open')}</button>}
-      {state === 'open' && <p className="pack-tomorrow">{t('pack.tomorrow')} <Link to="/album">{t('album.open')}</Link></p>}
+      {state === 'open' && <p className="pack-tomorrow" role="status">{t('pack.saved')} <Link to="/album">{t('album.open')}</Link><br />{t('pack.tomorrow')}</p>}
     </section>
   );
 }
