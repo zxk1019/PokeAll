@@ -21,7 +21,8 @@ function write(key: string, value: string) {
   listeners.forEach(l => l());
 }
 
-function subscribe(cb: () => void) {
+/** Avisa cuando cambia algo guardado */
+export function subscribe(cb: () => void) {
   listeners.add(cb);
   const onStorage = (e: StorageEvent) => { if (e.key?.startsWith(PREFIX)) cb(); };
   window.addEventListener('storage', onStorage); // cambios desde otra pestaña
@@ -51,16 +52,28 @@ export function useFavorites() {
   return { favs, isFav: (id: number) => favs.includes(id), toggle };
 }
 
+/** Las especies que se han reconocido con el escaner */
+export function useScanned() {
+  const [scanned, setScanned] = useStored<number[]>('scanned', []);
+  return {
+    scanned,
+    keep: (sp: number) => { const now = getStored<number[]>('scanned', []); if (!now.includes(sp)) setScanned([...now, sp]); },
+    drop: (sp: number) => setScanned(getStored<number[]>('scanned', []).filter(x => x !== sp)),
+  };
+}
+
 export const TEAM_SIZE = 6;
 export interface Team { name: string; ids: number[]; sets: PokeSet[] }
+type OldSets = PokeSet[] | Record<string, PokeSet>;
+// Antes solo habia un equipo (y sus sets, al principio, por id de Pokemon)
+const fromOld = (ids: number[], sets: OldSets): Team => ({ name: '', ids, sets: ids.map((id, i) => (Array.isArray(sets) ? sets[i] : sets[id]) ?? {}) });
 /** Los equipos guardados. Todo lo que no lleva "equipo" en el nombre es del que esta elegido. */
 export function useTeam() {
-  // Antes solo habia un equipo (y sus sets, al principio, por id de Pokemon): se convierte al leerlo
   const [oldIds] = useStored<number[]>('team', []);
-  const [oldSets] = useStored<PokeSet[] | Record<string, PokeSet>>('team-sets', []);
+  const [oldSets] = useStored<OldSets>('team-sets', []);
   const [saved, setTeams] = useStored<Team[]>('teams', []);
   const [chosen, select] = useStored('team-now', 0);
-  const teams = saved.length ? saved : [{ name: '', ids: oldIds, sets: oldIds.map((id, i) => (Array.isArray(oldSets) ? oldSets[i] : oldSets[id]) ?? {}) }];
+  const teams = saved.length ? saved : [fromOld(oldIds, oldSets)];
   const now = Math.min(chosen, teams.length - 1);
   const team = teams[now].ids;
   const sets = team.map((_, i) => teams[now].sets[i] ?? {});
@@ -85,10 +98,10 @@ export function useTeam() {
 /** Configuración de un Pokémon para combates. Lo que falte toma un valor por defecto (ver withDefaults en calc.ts). */
 export interface PokeSet { level?: number; ability?: number; item?: number; tera?: number; nature?: number; evs?: number[]; moves?: number[] }
 
-/** Copia de seguridad: todo lo guardado menos el idioma y el tema, que son de cada aparato */
+/** Copia de seguridad: todo lo guardado menos lo que es de cada aparato (el idioma, el tema y la sesion) */
 export interface Backup { app: 'PokeAll'; date: string; data: Record<string, unknown> }
-const OWN = ['lang', 'theme'];
-const LISTS = ['favorites', 'teams', 'team', 'album'];
+const OWN = ['lang', 'theme', 'account', 'account-base'];
+const LISTS = ['favorites', 'scanned', 'teams', 'team', 'album'];
 
 export function makeBackup(): Backup {
   const data: Backup['data'] = {};
@@ -107,8 +120,21 @@ export function readBackup(text: string): Backup | null {
   } catch { return null; }
 }
 
+export function remove(key: string) {
+  memory.delete(key);
+  try { localStorage.removeItem(PREFIX + key); } catch { /* sin almacenamiento */ }
+  listeners.forEach(l => l());
+}
+
+/** Lo que se guarda en la cuenta: lo mismo que en la copia. El equipo antiguo se pasa a la lista de equipos para poder juntarla */
+export function savedHere(): Backup['data'] {
+  const { team, 'team-sets': sets, ...data } = makeBackup().data;
+  if (!(data.teams as Team[] | undefined)?.length && (team as number[] | undefined)?.length) data.teams = [fromOld(team as number[], (sets ?? []) as OldSets)];
+  return data;
+}
+
 /** Cambia lo que hay guardado por lo de la copia */
 export function restoreBackup(b: Backup) {
-  for (const key of Object.keys(makeBackup().data)) { memory.delete(key); localStorage.removeItem(PREFIX + key); }
+  for (const key of Object.keys(makeBackup().data)) remove(key);
   for (const [key, value] of Object.entries(b.data)) if (!OWN.includes(key)) store(key, value);
 }

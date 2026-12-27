@@ -32,6 +32,8 @@ import { TopTenPage } from './pages/games/TopTen';
 import { PackPage } from './pages/games/Pack';
 import { AlbumPage } from './pages/games/Album';
 import { BackupPage } from './pages/Backup';
+import { AccountPage } from './pages/Account';
+import { PrivacyPage } from './pages/Privacy';
 import { FavoritesPage } from './pages/Favorites';
 import { SearchPage } from './pages/SearchPage';
 
@@ -83,6 +85,8 @@ function Route() {
     case 'pack': return <PackPage />;
     case 'album': return <AlbumPage />;
     case 'backup': return <BackupPage />;
+    case 'account': return <AccountPage />;
+    case 'privacy': return <PrivacyPage />;
     case 'favorites': return <FavoritesPage />;
     case 'search': return <SearchPage />;
     default: return <NotFound />;

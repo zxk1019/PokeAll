@@ -6,7 +6,8 @@ import { artworkUrl, defaultPokemon, dexNumber, itemSpriteUrl, spriteUrl, thumbU
 import { flyTo } from '../lib/fly';
 import { Link } from '../lib/router';
 import { canSpeak, useSpeech, type Speech } from '../lib/speech';
-import { useFavorites } from '../lib/storage';
+import { HAS_ACCOUNTS, useAccount } from '../lib/account';
+import { useFavorites, useScanned } from '../lib/storage';
 import { useDb } from '../lib/data';
 
 export function Status({ error }: { error?: string | null }) {
@@ -162,10 +163,12 @@ export function CopyNamesButton({ list }: { list: Pokemon[] }) {
   return <button className="btn" onClick={copy} title={t('names.copyHint')}>⧉ {copied ? t('tr.copied') : t('names.copy')}</button>;
 }
 
-/** Aviso de que lo guardado solo esta en este navegador */
+/** Donde esta guardado: solo en este navegador o tambien en la cuenta */
 export function BackupHint() {
   const { t } = useI18n();
-  return <p className="muted small">{t('backup.hint')} <Link to="/backup">{t('backup.make')}</Link></p>;
+  const { user } = useAccount();
+  if (user) return <p className="muted small">{t('account.hint')} <Link to="/account">{t('account.title')}</Link></p>;
+  return <p className="muted small">{t('backup.hint')} {HAS_ACCOUNTS ? <Link to="/account">{t('account.enter')}</Link> : <Link to="/backup">{t('backup.make')}</Link>}</p>;
 }
 
 /** Enlace a la web de un texto; las wikis CC BY-NC-SA piden citar también la licencia, así que va al lado. */
@@ -213,6 +216,8 @@ export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: bool
   const { n } = useI18n();
   const { data: db } = useDb();
   const { isFav } = useFavorites();
+  const { scanned } = useScanned();
+  const { t } = useI18n();
   return (
     <Link to={`/pokemon/${p.id}`} className="tile" style={toneStyle(p)} onClick={e => flyTo(e, p.id)}>
       <Thumb id={p.id} />
@@ -220,6 +225,7 @@ export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: bool
         {dexNumber(p.sp)}
         {p.t.map(id => <span key={id} className={`type-dot t-${typeSlug(id)}`} role="img" aria-label={n(db?.meta.types[id - 1]?.n)} title={n(db?.meta.types[id - 1]?.n)} />)}
         {showFav && isFav(p.id) && <span aria-hidden>★</span>}
+        {showFav && scanned.includes(p.sp) && <span role="img" aria-label={t('dex.isScanned')} title={t('dex.isScanned')}>📷</span>}
       </span>
       <strong>{n(p.n)}</strong>
     </Link>

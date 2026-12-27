@@ -3,7 +3,7 @@ import { loadJson, useDb, type Learnsets, type Pokemon } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
-import { useFavorites } from '../lib/storage';
+import { useFavorites, useScanned } from '../lib/storage';
 import { defaultPokemon, total, typeSlug } from '../lib/pokemon';
 import { Page } from '../components/Hero';
 import { Chips, PokemonCard, Status } from '../components/ui';
@@ -16,12 +16,14 @@ export function Pokedex() {
   const { data: db, error } = useDb();
   const { t, n, lang } = useI18n();
   const { favs } = useFavorites();
+  const { scanned } = useScanned();
   const [q, setQ] = useQueryParam('q');
   const [gen, setGen] = useQueryParam('gen');
   const [typeParam, setTypes] = useQueryParam('type');
   const [sort, setSort] = useQueryParam('sort', 'num');
   const [forms, setForms] = useQueryParam('forms');
   const [onlyFavs, setOnlyFavs] = useQueryParam('favs');
+  const [onlyScanned, setOnlyScanned] = useQueryParam('scanned');
   const [cat, setCat] = useQueryParam('cat');
 
   // Busqueda avanzada: habilidad, movimientos que aprende (todos) y minimo de cada estadistica (la 7.a es el total)
@@ -51,6 +53,7 @@ export function Pokedex() {
       if (gen && p.gen !== Number(gen)) return false;
       if (types.length && !types.every(tid => p.t.includes(tid))) return false;
       if (onlyFavs && !favs.includes(p.id)) return false;
+      if (onlyScanned && !scanned.includes(p.sp)) return false;
       if (ability && !p.ab.some(([a]) => a === Number(ability))) return false;
       if (mins.some((v, i) => v && (i === 6 ? total(p) : p.s[i]) < v)) return false;
       if (moves.length) {
@@ -76,7 +79,7 @@ export function Pokedex() {
     const sorter = cmp[sort] ?? (Number.isInteger(statIdx) ? (a: Pokemon, b: Pokemon) => b.s[statIdx] - a.s[statIdx] || a.sp - b.sp : cmp.num);
     return out.sort(sorter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db, q, gen, typeParam, sort, forms, onlyFavs, cat, favs.join(','), lang, ability, movesParam, minParam, learnsets]);
+  }, [db, q, gen, typeParam, sort, forms, onlyFavs, onlyScanned, cat, favs.join(','), scanned.join(','), lang, ability, movesParam, minParam, learnsets]);
 
   if (!db) return <Status error={error} />;
 
@@ -85,7 +88,7 @@ export function Pokedex() {
     if (next.length > 2) next = next.slice(-2);
     setTypes(next.join(','));
   };
-  const hasFilters = q || gen || typeParam || forms || onlyFavs || cat || advanced;
+  const hasFilters = q || gen || typeParam || forms || onlyFavs || onlyScanned || cat || advanced;
   const setStat = (i: number, v: string) => {
     const next = Array.from({ length: 7 }, (_, j) => (j === i ? Number(v) || 0 : mins[j] || 0));
     setMin(next.some(Boolean) ? next.join(',') : '');
@@ -179,6 +182,7 @@ export function Pokedex() {
           </label>
           <label className="check"><input type="checkbox" checked={!!forms} onChange={e => setForms(e.target.checked ? '1' : '')} /> {t('dex.showForms')}</label>
           <label className="check"><input type="checkbox" checked={!!onlyFavs} onChange={e => setOnlyFavs(e.target.checked ? '1' : '')} /> ★ {t('dex.onlyFavs')}</label>
+          <label className="check"><input type="checkbox" checked={!!onlyScanned} onChange={e => setOnlyScanned(e.target.checked ? '1' : '')} /> 📷 {t('dex.onlyScanned')}</label>
           {hasFilters && <Link className="link-btn" to="/pokedex">{t('clear')}</Link>}
         </div>
       </div>

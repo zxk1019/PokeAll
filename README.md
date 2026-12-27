@@ -17,12 +17,13 @@ Web de información Pokémon en chino (simplificado), inglés y español. Todo s
 - **Comparar**: hasta 4 Pokémon lado a lado.
 - **Equipos**: los que quieras, de 6 Pokémon cada uno, con su cobertura defensiva y ofensiva; se puede compartir con un enlace. A cada uno se le puede poner nivel, habilidad, objeto, teratipo, naturaleza, EV y movimientos, y copiar el equipo en el formato de texto de Pokémon Showdown.
 - **Calculadora de daño**: el daño de los movimientos de un Pokémon contra otro (y al revés), con tiempo, campo, pantallas, cambios de estadísticas, estados y teracristalización. Los cálculos los hace [@smogon/calc](https://github.com/smogon/damage-calc) (MIT), la calculadora de Pokémon Showdown, con las reglas de la 9.ª generación. Se carga al abrir la calculadora o la configuración del equipo, y se guarda de fondo para que también vaya sin internet. Las formas que Showdown no tiene (tótems, Pikachu y Eevee compañero, algunas megas nuevas) no se pueden calcular.
-- **Escáner**: haces una foto (o eliges una) y te dice qué Pokémon es, sin enviarla a ningún sitio. Ver [cómo funciona](#el-escáner).
+- **Escáner**: haces una foto (o eliges una) y te dice qué Pokémon es, sin enviarla a ningún sitio, y lo guarda en tu Pokédex. Ver [cómo funciona](#el-escáner).
 - **Tabla de velocidades**: la velocidad final de cada Pokémon y, si eliges el tuyo, a cuáles gana (con objeto, naturaleza, cambios de estadísticas, Viento Afín o parálisis).
 - **Probabilidad de captura**: qué Ball conviene según la vida, el estado, el nivel y la situación, con la fórmula de Escarlata y Púrpura.
 - **Comparador de tamaño**: hasta 5 Pokémon a escala al lado de una persona de tu altura.
 - **Copiar nombres**: en Equipo y Favoritos, un botón copia una tabla con los nombres en chino, pinyin, inglés y español para pegarla en Excel.
 - **Minijuegos**: «Sobre del día» (rasgas un sobre y salen 5 cartas, distintas cada día, que se guardan en tu álbum), «¿Quién es ese Pokémon?» (por la silueta, contestando en cualquier idioma o en pinyin), «¿De quién es este grito?», «¿Cuál tiene más?» (estadísticas, peso y altura), «Eficacia de tipos», «Pokémon secreto» (uno al día, el mismo para todos, con pistas), «Cuadrícula del día» (3×3 casillas con dos condiciones cada una) y «Tu top 10» (eliges entre dos hasta tener tus favoritos y guardas la imagen).
+- **Mi cuenta** (opcional): con Google o con correo, los Pokémon escaneados, cartas, favoritos, equipos y rachas se guardan también en la cuenta y salen en cualquier aparato. Ver [cómo funciona](#las-cuentas).
 - **Favoritos**, copia de seguridad, modo claro/oscuro y buscador global.
 
 El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu` o `pkq`), por número (`#25`) y con erratas leves (`charmandr`).
@@ -97,6 +98,7 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | "Backend" | Script de Node que genera los JSON | Los datos de Pokémon casi no cambian, así que no hace falta un servidor: la web es estática, rápida y gratis de publicar. |
 | Sin internet | Service worker propio (`public/sw.js`) | Guarda la web, los datos y las imágenes. |
 | Guardado | `localStorage` | Favoritos, equipos, álbum, idioma, tema y récords y rachas de los minijuegos. Se puede guardar en un archivo desde Herramientas → Copia de seguridad. |
+| Cuentas | [Firebase](https://firebase.google.com) (Authentication y Firestore, plan gratis) | No hace falta un servidor propio y entra con Google. Solo se descarga al abrir Mi cuenta o si hay sesión. |
 | Pruebas | [Vitest](https://vitest.dev) (`npm test`) | Comprueban los datos, el buscador, la captura, la calculadora de daño y los juegos diarios. |
 | Publicación | GitHub Actions + GitHub Pages | Cada push a `main` pasa las pruebas, compila y publica la web sola. Si una prueba falla, no se publica. |
 
@@ -108,6 +110,16 @@ Todo pasa en el navegador: la foto no se envía a ningún servidor.
 2. Un clasificador propio (`public/scan/heads.bin`, 0,8 MB) compara esos números con los de cada especie. Está entrenado con ilustraciones, renders 3D, cartas y los nombres en inglés; el proceso está en [`scripts/scan/`](scripts/scan/README.md).
 
 Son unos 74 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Reconoce la especie, no la forma (un Raichu de Alola sale como Raichu).
+
+### Las cuentas
+
+Todo se guarda siempre en el navegador; con sesión, también en un documento por usuario (`users/{uid}`) de Firestore.
+
+- `src/lib/sync.ts` junta lo del navegador con lo de la cuenta comparándolo con la última vez que se guardó. Así lo que quitas en un aparato se quita en los demás, y si los dos han cambiado no se pierde nada de ninguno.
+- `firestore.rules` son las reglas: cada uno solo puede leer, cambiar y borrar lo suyo. Se copian en la consola de Firebase.
+- `src/lib/firebase-config.ts` lleva los datos de la app web de Firebase (no son secretos). Con `null`, la web funciona sin cuentas.
+
+Para probarlas en local sin tocar el Firebase real: ese archivo con `null`, `npx firebase-tools emulators:start --only auth,firestore --project demo-pokeall` en una carpeta con un `firebase.json` que use esas reglas, y `npm run dev`.
 
 ## Publicarla
 

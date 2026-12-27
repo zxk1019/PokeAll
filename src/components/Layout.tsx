@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useI18n, LANGS, LANG_LABEL, type Key } from '../lib/i18n';
 import { Link, useLocation } from '../lib/router';
+import { useAccount } from '../lib/account';
 import { useStored } from '../lib/storage';
 import { SearchBox } from './SearchBox';
 import type { LinkCard } from './ui';
@@ -31,6 +32,7 @@ const SECTION_OF: Record<string, string> = { pokemon: '/pokedex', item: '/items'
 export function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const { parts } = useLocation();
+  const { user } = useAccount();
   const [theme, setTheme] = useStored<Theme>('theme', 'auto');
 
   useEffect(() => {
@@ -84,7 +86,11 @@ export function Layout({ children }: { children: ReactNode }) {
                 </button>
               ))}
             </div>
-            <Link to="/favorites" className={'round-btn' + (current === '/favorites' ? ' active' : '')} title={t('nav.favorites')} aria-label={t('nav.favorites')}>★</Link>
+            <Link to="/account" className={'round-btn' + (current === '/account' ? ' active' : '')} title={t('account.title')} aria-label={t('account.title')}>
+              <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4.500 20a7.500 7.500 0 0 1 15 0" /></svg>
+              {user && <span className="on-dot" aria-hidden />}
+            </Link>
+            <Link to="/favorites" className={'round-btn fav-link' + (current === '/favorites' ? ' active' : '')} title={t('nav.favorites')} aria-label={t('nav.favorites')}>★</Link>
             <button className="round-btn" onClick={() => setTheme(nextTheme[theme])} title={t(`theme.${theme}`)} aria-label={t(`theme.${theme}`)}>
               {themeIcon}
             </button>
@@ -98,7 +104,7 @@ export function Layout({ children }: { children: ReactNode }) {
       )}
       <main id="main" tabIndex={-1}>{children}</main>
       <footer className="footer">
-        <p>{t('footer')}</p>
+        <p>{t('footer')} <Link to="/privacy">{t('privacy.title')}</Link></p>
       </footer>
     </>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { loadDb, useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
-import { useStored } from '../lib/storage';
+import { getStored, useScanned, useStored } from '../lib/storage';
 import { defaultPokemon, dexNumber, toneStyle } from '../lib/pokemon';
 import { DOWNLOAD_MB, loadScanner, type Match } from '../lib/scan';
 import { useSpeech } from '../lib/speech';
@@ -29,6 +29,9 @@ export function ScanPage() {
   const [state, setState] = useState<'idle' | 'loading' | 'working'>('idle');
   const [mb, setMb] = useState(0);
   const [result, setResult] = useState<Match[] | null>(null);
+  const { scanned, keep, drop } = useScanned();
+  // El que se acaba de guardar solo con esta foto: si no era ese, se cambia por el bueno
+  const [added, setAdded] = useState<number | null>(null);
   const [fail, setFail] = useState<'camera' | 'image' | 'model' | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const view = useRef<HTMLCanvasElement>(null);
@@ -65,6 +68,10 @@ export function ScanPage() {
       const found = await scan(ph.img, sx, sy, side);
       if (id !== run.current) return;
       setResult(found);
+      if (added) drop(added);
+      const sure = found[0].p >= SURE && !getStored<number[]>('scanned', []).includes(found[0].sp);
+      if (sure) keep(found[0].sp);
+      setAdded(sure ? found[0].sp : null);
       if (aloud && found[0].p >= SURE) say(defaultPokemon(db, found[0].sp)!);
     } catch { if (id === run.current) setFail('model'); }
     if (id === run.current) setState('idle');
@@ -72,6 +79,7 @@ export function ScanPage() {
   const open = (img: ImageBitmap, zoom: number) => {
     const ph = { img, zoom, x: 0.5, y: 0.5 };
     setResult(null);
+    setAdded(null);
     setPhoto(ph);
     analyze(ph);
   };
@@ -96,6 +104,12 @@ export function ScanPage() {
     setCamera(null);
     // Mismo cuadrado que se veia en la camara
     open(img, Math.max(img.width, img.height) / Math.min(img.width, img.height));
+  };
+  const itIs = (m: Match) => {
+    if (added) drop(added);
+    setAdded(scanned.includes(m.sp) ? null : m.sp);
+    keep(m.sp);
+    setResult([{ ...m, p: 1 }, ...result!.filter(x => x !== m)]);
   };
   const drag = (e: PointerEvent<HTMLCanvasElement>) => {
     if (!photo || !e.buttons) return;
@@ -151,13 +165,16 @@ export function ScanPage() {
               <h2><Link to={`/pokemon/${best.id}`}>{n(best.n)}</Link></h2>
               <Types ids={best.t} />
               <div className="actions"><SpeakButton speech={speech} onSay={() => say(best)} /></div>
+              {scanned.includes(best.sp)
+                ? <p role="status"><Link to="/pokedex?scanned=1">{t('scan.kept', { n: scanned.length, total: db.speciesList.length })}</Link> <button className="link-btn" onClick={() => { drop(best.sp); setAdded(null); }}>{t('scan.drop')}</button></p>
+                : <button className="btn primary" onClick={() => itIs(result[0])}>{t('scan.keep')}</button>}
             </div>
           </div>
           <h3>{t('scan.others')}</h3>
           <ul className="scan-others">
             {result.slice(1).map(m => {
               const p = defaultPokemon(db, m.sp)!;
-              return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Thumb id={p.id} size={44} /> {n(p.n)}</Link></li>;
+              return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Thumb id={p.id} size={44} /> {n(p.n)}</Link> <button className="btn small" onClick={() => itIs(m)}>{t('scan.this')}</button></li>;
             })}
           </ul>
         </div>

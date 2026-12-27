@@ -182,6 +182,33 @@ main { outline: none; min-height: 70vh; --top: var(--header-h, 66px); }
   .round-btn { width: 36px; height: 36px; }
 }
 
+/* ===== Mi cuenta ===== */
+.round-btn { position: relative; }
+.round-btn .nav-icon { display: block; width: 20px; height: 20px; }
+.on-dot { position: absolute; right: 1px; top: 1px; width: 11px; height: 11px; border-radius: 50%; background: var(--good); border: 2px solid var(--bg); }
+@media (max-width: 640px) { .fav-link { display: none; } }
+.account { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; align-items: start; margin-bottom: 18px; }
+.account.alone { grid-template-columns: 1fr; }
+.account .section { margin: 0; }
+.btn.google-btn { width: 100%; justify-content: center; margin-top: 6px; background: #fff; color: #1f1f1f; box-shadow: inset 0 0 0 1px #747775; }
+.or { margin: 16px 0 6px; text-align: center; color: var(--muted); font-size: 0.88rem; }
+.account-form { display: grid; gap: 12px; }
+.account-form label { display: grid; gap: 5px; font-weight: 600; font-size: 0.9rem; }
+.account-form .btn.primary { justify-content: center; }
+.account-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; margin: 16px 0; }
+.btn.danger { background: var(--bad); color: var(--bg); }
+.mine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.mine-tile, .mine-bests { padding: 22px 24px; border-radius: 28px; background: oklch(var(--tile-l) calc(var(--c) * 0.75) var(--h)); color: var(--text); text-decoration: none !important; }
+.mine-tile { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.mine-tile strong { font-size: clamp(2.2rem, 4vw, 3.2rem); font-weight: 900; line-height: 1; }
+.mine-tile small { font-size: 1rem; font-weight: 700; }
+.mine-bar { height: 8px; margin-top: auto; border-radius: 9px; background: var(--glass); overflow: hidden; }
+.mine-bar span { display: block; height: 100%; min-width: 3px; background: var(--text); }
+.mine-bests { grid-column: 1 / -1; margin: 0; }
+.mine-bests div { display: flex; justify-content: space-between; margin-top: 8px; }
+.mine-bests dd { margin: 0; font-weight: 800; }
+@media (max-width: 860px) { .account { grid-template-columns: 1fr; } .mine { grid-template-columns: 1fr 1fr; } .mine-tile { padding: 18px; border-radius: 22px; } }
+
 /* ===== Buscador ===== */
 .searchbox { position: relative; }
 .searchbox input {
@@ -945,7 +972,10 @@ canvas.scan-view { cursor: grab; }
 .scan-result { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 40px; }
 .scan-result .artwork { width: min(320px, 100%); height: auto; }
 .scan-result h2 { font-size: clamp(2.2rem, 6vw, 4.4rem); font-weight: 900; line-height: 0.95; margin: 4px 0 14px; } .scan-result h2 a { color: inherit; }
-.scan-others { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.scan-others { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.scan-others li { display: flex; align-items: center; gap: 6px; }
+.scan-found .btn.primary { background: var(--accent); }
+.scan-found p a, .scan-found .link-btn { color: inherit; text-decoration: underline; }
 
 /* ===== Pantalla de los minijuegos ===== */
 .arena {
