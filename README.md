@@ -107,9 +107,9 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 Todo pasa en el navegador: la foto no se envía a ningún servidor.
 
 1. [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256) (Google, licencia Apache 2.0), un modelo de visión de 58 MB, resume la foto en 768 números. Lo ejecuta [onnxruntime-web](https://onnxruntime.ai) (MIT).
-2. Un clasificador propio (`public/scan/heads.bin`, 0,8 MB) compara esos números con los de cada especie. Está entrenado con ilustraciones, renders 3D, cartas y los nombres en inglés; el proceso está en [`scripts/scan/`](scripts/scan/README.md).
+2. Un clasificador propio (`public/scan/versions.bin`, 2 MB) compara esos números con los de cada versión de cada Pokémon. Está entrenado con ilustraciones, renders 3D, cartas y los nombres en inglés; el proceso está en [`scripts/scan/`](scripts/scan/README.md).
 
-Son unos 74 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Reconoce la especie, no la forma (un Raichu de Alola sale como Raichu).
+Son unos 75 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Si duda, se acerca él solo a la foto. También dice la forma (un Raichu de Alola sale como tal), aunque ahí falla más.
 
 ### Las cuentas
 
@@ -157,7 +157,7 @@ src/pages/          una página por sección
 src/pages/games/    los minijuegos (uno por archivo, y la lista en Games.tsx)
 tests/              pruebas automáticas (npm test)
 scripts/scan/       cómo se entrena el escáner
-public/scan/        modelo del escáner (58 MB, solo se descarga al usarlo)
+public/scan/        modelo del escáner (60 MB, solo se descarga al usarlo)
 ```
 
 ## Ideas para más adelante

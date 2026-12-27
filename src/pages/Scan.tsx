@@ -3,14 +3,14 @@ import { loadDb, useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 import { getStored, useScanned, useStored } from '../lib/storage';
-import { defaultPokemon, dexNumber, toneStyle } from '../lib/pokemon';
+import { dexNumber, toneStyle } from '../lib/pokemon';
 import { DOWNLOAD_MB, loadScanner, type Match } from '../lib/scan';
 import { useSpeech } from '../lib/speech';
 import { Page } from '../components/Hero';
 import { Artwork, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
 
-/** Por debajo de esto se dice que no esta claro. Por encima acierta el 94% (node scripts/scan/train.mjs --test) */
-const SURE = 0.4;
+/** Por debajo de esto se dice que no esta claro. Por encima acierta el 95% (scripts/scan/README.md) */
+const SURE = 0.5;
 type Photo = { img: ImageBitmap; zoom: number; x: number; y: number }; // x, y: centro del encuadre (0-1)
 
 /** Cuadrado de la foto que se ve en el encuadre */
@@ -72,7 +72,7 @@ export function ScanPage() {
       const sure = found[0].p >= SURE && !getStored<number[]>('scanned', []).includes(found[0].sp);
       if (sure) keep(found[0].sp);
       setAdded(sure ? found[0].sp : null);
-      if (aloud && found[0].p >= SURE) say(defaultPokemon(db, found[0].sp)!);
+      if (aloud && found[0].p >= SURE) say(db.pokemon.get(found[0].id)!);
     } catch { if (id === run.current) setFail('model'); }
     if (id === run.current) setState('idle');
   };
@@ -119,7 +119,7 @@ export function ScanPage() {
     setPhoto({ ...photo, x: clamp(photo.x - (e.movementX * k) / photo.img.width), y: clamp(photo.y - (e.movementY * k) / photo.img.height) });
   };
 
-  const best = result && defaultPokemon(db, result[0].sp)!;
+  const best = result && db.pokemon.get(result[0].id)!;
   const file = (
     <label className="btn">🖼 {t('scan.file')}
       <input type="file" accept="image/*" className="sr-only" onChange={e => { fromFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -173,7 +173,7 @@ export function ScanPage() {
           <h3>{t('scan.others')}</h3>
           <ul className="scan-others">
             {result.slice(1).map(m => {
-              const p = defaultPokemon(db, m.sp)!;
+              const p = db.pokemon.get(m.id)!;
               return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Thumb id={p.id} size={44} /> {n(p.n)}</Link> <button className="btn small" onClick={() => itIs(m)}>{t('scan.this')}</button></li>;
             })}
           </ul>

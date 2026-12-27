@@ -7,7 +7,7 @@ const ASSETS = [/* __BUILD_ASSETS__ */];
 const CORE = `tridex-core-${VERSION}`;
 const IMAGES = 'tridex-images';
 const MAX_IMAGES = 2500;
-// El escaner pesa unos 74 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
+// El escaner pesa unos 75 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
 // Si cambia algun archivo de scan/, hay que cambiarle el nombre.
 const SCAN = 'pokeall-scan';
 
