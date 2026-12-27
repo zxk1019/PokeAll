@@ -1,4 +1,4 @@
-// Entrena el escaner: crea public/scan/versions.bin. Ver README.md de esta carpeta.
+// Entrena el escaner: crea public/scan/versions-2.bin. Ver README.md de esta carpeta.
 //   node scripts/scan/train.mjs          pesos finales, tambien con las cartas de prueba
 //   node scripts/scan/train.mjs --test   aparta imagenes, mide el acierto y no guarda nada
 // Las imagenes y los calculos se guardan en data-raw/scan (no se sube a git), asi se puede cortar y seguir.
@@ -15,6 +15,9 @@ const MODEL = 'onnx-community/siglip2-base-patch32-256-ONNX';
 const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other';
 const TREE = 'https://api.github.com/repos/PokeAPI/sprites/git/trees/';
 const CARDS = 'PokemonTCG/pokemon-tcg-data';
+// Fotos corrientes (COCO), para que sepa como es una foto donde no hay ningun Pokemon
+const PHOTO_IDS = 'https://raw.githubusercontent.com/tensorflow/models/master/research/object_detection/data/mscoco_minival_ids.txt';
+const PHOTOS = 1200, BACKGROUNDS = 15; // cuantas fotos y en cuantos tipos de fondo se agrupan
 
 /** Azar que siempre sale igual, para poder repetir el resultado */
 const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -58,6 +61,8 @@ async function download() {
       .filter(c => !artists.has(c.artist) && artists.add(c.artist)).slice(0, 4);
     pick.forEach((c, k) => jobs.push([c.images.small, `tcg/${id}_${pick.length >= 2 && k === 0 ? 'test' : k}.png`]));
   }
+  const ids = (await (await fetch(PHOTO_IDS)).text()).split('\n').slice(0, PHOTOS);
+  for (const id of ids) jobs.push([`http://images.cocodataset.org/val2014/COCO_val2014_${id.padStart(12, '0')}.jpg`, `photo/${id}.jpg`]);
   let next = 0;
   await Promise.all(Array.from({ length: 20 }, async () => {
     while (next < jobs.length) {
@@ -138,6 +143,14 @@ async function embed(part) {
     return sharp(back, { raw: { width: N, height: N, channels: 3 } }).composite([{ input, left: Math.round((N - w) / 2 + (rnd() - 0.5) * (W - w)), top: Math.round((N - s) / 2 + (rnd() - 0.5) * 60) }]).jpeg({ quality: 80 }).toBuffer();
   };
 
+  // Un trozo al azar de una foto, con los mismos acercamientos que mira la web
+  const piece = async (f, seed, zoom) => {
+    const rnd = random(seed);
+    const m = await sharp(f).metadata();
+    const side = Math.floor(Math.min(m.width, m.height) / zoom);
+    return sharp(f).extract({ left: Math.floor(rnd() * (m.width - side)), top: Math.floor(rnd() * (m.height - side)), width: side, height: side }).toColourspace('srgb').toBuffer();
+  };
+
   const work = [];
   for (const dir of ['art', 'art-shiny', 'home', 'home-shiny', 'showdown', 'showdown-shiny']) list(dir).forEach((f, i) => {
     const id = parseInt(f), path = join(DIR, dir, f), test = dir.startsWith('showdown') ? ' test' : '';
@@ -148,6 +161,7 @@ async function embed(part) {
     if (test && id % 3) continue; // con un tercio de las especies basta para medir
     work.push([`carta dibujo${test}`, id, () => drawing(path)], [`carta entera${test}`, id, () => flat(path)]);
   }
+  list('photo').forEach((f, i) => [1, 1.6, 2.4].forEach((zoom, k) => work.push(['fondo', 0, () => piece(join(DIR, 'photo', f), (i * 3 + k + 1) * 7919, zoom)])));
   const out = [];
   for (let i = part; i < work.length; i += PROCS) {
     const [kind, id, image] = work[i];
@@ -166,23 +180,44 @@ async function embed(part) {
 const RIDGE = 1, NAMES = 33, SHARP = 0.2; // cuanto se suaviza, cuanto cuentan los nombres y lo tajante que es la probabilidad
 const dot = (a, b) => { let s = 0; for (let k = 0; k < DIM; k++) s += a[k] * b[k]; return s; };
 
+/** Agrupa los fondos que se parecen (k-medias): devuelve el grupo de cada uno */
+function cluster(vectors) {
+  let centers = Array.from({ length: BACKGROUNDS }, (_, k) => vectors[Math.floor((k * vectors.length) / BACKGROUNDS)]);
+  let group = [];
+  for (let round = 0; round < 15; round++) {
+    group = vectors.map(v => {
+      const near = centers.map(c => dot(c, v));
+      return near.indexOf(Math.max(...near));
+    });
+    centers = centers.map((c, k) => {
+      const mine = vectors.filter((_, i) => group[i] === k);
+      return mine.length ? unit(c.map((_, i) => mine.reduce((t, v) => t + v[i], 0))) : c;
+    });
+  }
+  return group;
+}
+
 function train(testing) {
   const all = readdirSync(EMB).flatMap(f => JSON.parse(readFileSync(join(EMB, f), 'utf8')));
   const names = JSON.parse(readFileSync(join(DIR, 'names.json'), 'utf8'));
   // Los modelos de Showdown solo sirven para medir; las cartas de prueba si se usan en los pesos finales
   const data = all.filter(x => (testing ? !x[0].endsWith(' test') : !x[0].startsWith('showdown')));
 
-  // Media de cada version y media de todas
+  const backs = data.filter(x => x[0] === 'fondo');
+  const groups = new Map(cluster(backs.map(x => x[2])).map((g, i) => [backs[i], g]));
+
+  // Media de cada version (o tipo de fondo) y media de todos los Pokemon
   const versions = new Map(), center = new Float64Array(DIM);
-  const keyOf = ([kind, id]) => id * 2 + kind.includes('shiny');
+  const keyOf = x => (groups.has(x) ? -1 - groups.get(x) : x[1] * 2 + x[0].includes('shiny'));
   for (const x of data) {
-    if (!versions.has(keyOf(x))) versions.set(keyOf(x), { id: x[1], sp: known.get(x[1]).sp, n: 0, mean: new Float64Array(DIM) });
+    if (!versions.has(keyOf(x))) versions.set(keyOf(x), { id: x[1], sp: known.get(x[1])?.sp ?? 0, n: 0, mean: new Float64Array(DIM) });
     const c = versions.get(keyOf(x));
     c.n++;
     for (let k = 0; k < DIM; k++) c.mean[k] += x[2][k];
   }
-  const classes = [...versions.values()];
-  for (const c of classes) for (let k = 0; k < DIM; k++) { c.mean[k] /= c.n; center[k] += c.mean[k] / classes.length; }
+  const classes = [...versions.values()], pokemon = classes.filter(c => c.sp);
+  for (const c of classes) for (let k = 0; k < DIM; k++) c.mean[k] /= c.n;
+  for (const c of pokemon) for (let k = 0; k < DIM; k++) center[k] += c.mean[k] / pokemon.length;
   // Covarianza dentro de cada version (solo la mitad de abajo: es simetrica)
   const cov = Array.from({ length: DIM }, () => new Float64Array(DIM));
   for (const x of data) {
@@ -203,11 +238,12 @@ function train(testing) {
     for (let i = DIM - 1; i >= 0; i--) { for (let k = i + 1; k < DIM; k++) x[i] -= L[k][i] * x[k]; x[i] /= L[i][i]; }
     return x;
   };
+  const anyName = names[0].map((_, k) => names.reduce((t, v) => t + v[k], 0) / names.length); // los fondos no tienen nombre: la media
   const weights = [], bias = new Float32Array(classes.length);
   classes.forEach(({ sp, mean }, c) => {
     const w = solve(mean.map((x, k) => x - center[k]));
     bias[c] = -SHARP * (dot(w, mean) + dot(w, center)) / 2;
-    weights.push(...w.map((x, k) => SHARP * x + NAMES * names[sp - 1][k]));
+    weights.push(...w.map((x, k) => SHARP * x + NAMES * (names[sp - 1] ?? anyName)[k]));
   });
   // Un byte por peso: ocupa 4 veces menos y acierta lo mismo
   const scale = weights.reduce((m, x) => Math.max(m, Math.abs(x)), 0) / 127;
@@ -215,8 +251,8 @@ function train(testing) {
 
   if (!testing) {
     const parts = [new Float32Array([scale]), bias, Uint16Array.from(classes, c => c.id), Uint16Array.from(classes, c => c.sp), bytes];
-    writeFileSync(join(ROOT, 'public', 'scan', 'versions.bin'), Buffer.concat(parts.map(x => Buffer.from(x.buffer))));
-    console.log(`versions.bin guardado: ${classes.length} versiones`);
+    writeFileSync(join(ROOT, 'public', 'scan', 'versions-2.bin'), Buffer.concat(parts.map(x => Buffer.from(x.buffer))));
+    console.log(`versions-2.bin guardado: ${classes.length} versiones`);
     return;
   }
   const results = [];
@@ -230,7 +266,7 @@ function train(testing) {
       const p = names.map(() => 0), sp = known.get(id).sp, forms = {};
       o.forEach((x, c) => {
         const q = Math.exp(x - max) / sum;
-        p[classes[c].sp - 1] += q;
+        if (classes[c].sp) p[classes[c].sp - 1] += q;
         if (classes[c].sp === sp) forms[classes[c].id] = (forms[classes[c].id] ?? 0) + q;
       });
       const mine = p[sp - 1], better = p.filter(x => x > mine).length;

@@ -1,6 +1,6 @@
 // Escaner: reconoce el Pokemon de una foto dentro del navegador, la foto no sale del dispositivo.
 // 1. SigLIP 2 (Google, Apache 2.0) resume la foto en 768 numeros.
-// 2. versions.bin tiene otros 768 por version (formas y variocolores): gana la especie que mas se parece. Como se hizo: scripts/scan/README.md
+// 2. versions.bin tiene otros 768 por version (formas y variocolores) y por tipo de fondo sin Pokemon: gana la especie que mas se parece. Como se hizo: scripts/scan/README.md
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 
 const DIR = `${import.meta.env.BASE_URL}scan/`;
@@ -42,11 +42,11 @@ export function loadScanner(onProgress: (mb: number) => void): Promise<Scanner> 
     let bytes = 0;
     const add = (n: number) => { bytes += n; onProgress(bytes / 1e6); };
     const [ort, wasm, model, heads] = await Promise.all([
-      import('onnxruntime-web/webgpu'), download(wasmUrl, add), download(DIR + 'siglip2-b32-q4.onnx', add), download(DIR + 'versions.bin', add),
+      import('onnxruntime-web/webgpu'), download(wasmUrl, add), download(DIR + 'siglip2-b32-q4.onnx', add), download(DIR + 'versions-2.bin', add),
     ]);
     ort.env.wasm.wasmBinary = wasm.buffer as ArrayBuffer;
     ort.env.wasm.numThreads = 1; // con mas hilos hacen falta cabeceras que GitHub Pages no deja poner
-    // versions.bin: la escala (float32) y, por version, un ajuste (float32), su Pokemon y su especie (uint16) y los pesos (int8)
+    // La escala (float32) y, por version, un ajuste (float32), su Pokemon y su especie (uint16; 0 si es un fondo) y los pesos (int8)
     const scale = new DataView(heads.buffer).getFloat32(0, true);
     const count = (heads.length - 4) / (8 + DIM);
     const bias = new Float32Array(heads.buffer, 4, count);
@@ -104,22 +104,23 @@ export function loadScanner(onProgress: (mb: number) => void): Promise<Scanner> 
         return exp.map(e => e / sum);
       });
     };
-    /** Probabilidad de cada especie: la suma de todas sus versiones */
+    /** Probabilidad de cada especie: la suma de todas sus versiones (los fondos no cuentan) */
     const bySpecies = (versions: number[]) => {
       const total = new Map<number, number>();
-      versions.forEach((p, i) => total.set(species[i], (total.get(species[i]) ?? 0) + p));
+      versions.forEach((p, i) => { if (species[i]) total.set(species[i], (total.get(species[i]) ?? 0) + p); });
       return total;
     };
-    /** Junta los trozos sumando las probabilidades elevadas a power: con 3 mandan los trozos donde se ve claro, con 1 es la media */
+    /** Junta los trozos sumando las probabilidades elevadas a power: con 2 mandan los trozos donde se ve claro, con 1 cuentan todos igual.
+     *  Devuelve las especies en orden. Su probabilidad se multiplica por la del trozo donde mejor se ve: si en todos parece un fondo, sale baja */
     const join = (zones: number[][], power: number) => {
-      const total = new Map<number, number>();
+      const total = new Map<number, number>(), peak = new Map<number, number>();
       let sum = 0;
       for (const z of zones) for (const [sp, p] of bySpecies(z)) {
         total.set(sp, (total.get(sp) ?? 0) + p ** power);
+        peak.set(sp, Math.max(peak.get(sp) ?? 0, p));
         sum += p ** power;
       }
-      for (const [sp, p] of total) total.set(sp, p / sum);
-      return total;
+      return [...total].sort((a, b) => b[1] - a[1]).map(([sp, p]) => ({ sp, p: (p / sum) * peak.get(sp)! }));
     };
     /** La forma se mira en la foto entera (en un trozo no se ve bien). Una especial solo se dice si gana por el doble a la normal (la de id = especie) */
     const formOf = (sp: number, whole: number[]) => {
@@ -132,7 +133,7 @@ export function loadScanner(onProgress: (mb: number) => void): Promise<Scanner> 
       const zones = await look(img, sx, sy, side, gpu ? ALL : [WHOLE]);
       const [whole] = zones;
       if (!gpu && Math.max(...bySpecies(whole).values()) < DOUBT) for (const z of CENTER) zones.push(...await look(img, sx, sy, side, [z]));
-      return [...join(zones, gpu ? 3 : 1)].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([sp, p]) => ({ sp, id: formOf(sp, whole), p }));
+      return join(zones, gpu ? 2 : 1).slice(0, 5).map(({ sp, p }) => ({ sp, id: formOf(sp, whole), p }));
     };
   })();
   scanner.catch(() => { scanner = null; });
