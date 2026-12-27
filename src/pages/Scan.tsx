@@ -9,8 +9,8 @@ import { useSpeech } from '../lib/speech';
 import { Page } from '../components/Hero';
 import { Artwork, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
 
-/** Por debajo de esto se dice que no esta claro. Por encima acierta el 95% (scripts/scan/README.md) */
-const SURE = 0.5;
+/** Por debajo de esto se dice que no esta claro. Por encima acierta el 92% de las fotos dificiles (scripts/scan/README.md) */
+const SURE = 0.7;
 type Photo = { img: ImageBitmap; zoom: number; x: number; y: number }; // x, y: centro del encuadre (0-1)
 
 /** Cuadrado de la foto que se ve en el encuadre */

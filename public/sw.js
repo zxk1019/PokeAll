@@ -7,9 +7,9 @@ const ASSETS = [/* __BUILD_ASSETS__ */];
 const CORE = `tridex-core-${VERSION}`;
 const IMAGES = 'tridex-images';
 const MAX_IMAGES = 2500;
-// El escaner pesa unos 75 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
-// Si cambia algun archivo de scan/, hay que cambiarle el nombre.
-const SCAN = 'pokeall-scan';
+// El escaner pesa unos 89 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
+// Si cambia algun archivo de scan/, hay que cambiar este nombre: asi se borran los antiguos.
+const SCAN = 'pokeall-scan-2';
 
 const DATA = ['meta', 'dex', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search', 'tones']
   .map(name => `./data/${name}.json`);
@@ -25,7 +25,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith('tridex-core-') && key !== CORE) await caches.delete(key);
+      if ((key.startsWith('tridex-core-') && key !== CORE) || (key.startsWith('pokeall-scan') && key !== SCAN)) await caches.delete(key);
     }
     await self.clients.claim();
   })());

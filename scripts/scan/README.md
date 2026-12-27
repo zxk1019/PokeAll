@@ -4,6 +4,7 @@
 npm install --no-save sharp @huggingface/transformers
 node scripts/scan/train.mjs --test   # aparta imágenes para medir el acierto, no guarda nada
 node scripts/scan/train.mjs          # entrena y crea public/scan/versions.bin
+node scripts/scan/to32.mjs           # crea public/scan/siglip2-b32-q4.onnx
 ```
 
 La primera vez baja unos 2,3 GB (imágenes y modelo) a `data-raw/scan/` (no se sube a git) y calcula durante una media hora.
@@ -31,10 +32,23 @@ Con una receta que solo conocía la versión normal, el acierto con una mezcla p
 
 No se entrenan las formas que se ven igual que otra (dominantes, tamaños de Pumpkaboo, núcleos cerrados de Minior…).
 
-**Acercarse solo.** Si la foto entera da menos de 0,6, la web mira también dos acercamientos (1,6 y 2,4) y hace la media. Medido con 652 imágenes, las de lejos pasan del 74 % al 87 % y las que imitan una foto del 72 % al 75 %; las cartas, del 94 % al 93 %. Con ese añadido, cuando la probabilidad es de 0,5 o más acierta el 95 % de las veces: es el corte que usa la web para decir «¡Es este!».
+**Buscar por toda la foto.** Con tarjeta gráfica (WebGPU), la web mira 19 trozos: la foto entera y 9 trozos de cada acercamiento (1,6 y 2,4). Cada especie suma sus probabilidades al cubo, así mandan los trozos donde se ve claro. La forma se decide solo con la foto entera. Sin tarjeta gráfica cada trozo tarda 1 segundo o más, así que solo se miran los dos acercamientos del centro, y solo si la foto entera da menos de 0,6.
 
-También se probó con fotos reales de peluches y figuras: acierta 22 de 25 recortes y 21 de 39 fotos enteras (en muchas el Pokémon apenas se ve o hay varios). Son pocas y de solo 9 especies, todas famosas; con Pokémon menos conocidos fallará más.
+Medido con 513 imágenes que no se entrenan:
 
-Antes se probaron DINOv2 small (24 MB) y CLIP (89 MB). Con esos mismos recortes, DINOv2 acertaba 5 de 25 y CLIP 16 de 25.
+| Imagen | Cuántas | Solo el centro | Toda la foto |
+| --- | --- | --- | --- |
+| Fotos reales de peluches y figuras | 33 | 70 % | 79 % |
+| Pokémon pequeño en cualquier sitio de una foto real (montaje) | 300 | 57 % | 76 % |
+| Modelo 3D imitando una foto | 70 | 73 % | 67 % |
+| Modelo 3D de lejos | 50 | 86 % | 88 % |
+| Carta entera | 60 | 97 % | 100 % |
+| Total | 513 | 67 % | 79 % |
 
-Si se cambia `versions.bin` o el modelo, hay que cambiarle el nombre al archivo (aquí y en `src/lib/scan.ts`), porque los móviles que ya lo tienen no lo vuelven a bajar.
+Cuando la probabilidad es de 0,7 o más acierta el 92 % de las veces: es el corte que usa la web para decir «¡Es este!». Las fotos reales son pocas y de especies famosas; con Pokémon menos conocidos fallará más.
+
+**32 bits.** El modelo original (`q4f16`) calcula en 16 bits y cada tarjeta gráfica redondea a su manera: en una NVIDIA y una AMD salían resultados distintos. `to32.mjs` lo cambia para que calcule en 32 bits sin pesar más, y así las dos dan lo mismo que el procesador.
+
+Antes se probaron DINOv2 small (24 MB) y CLIP (89 MB). Con 25 recortes de fotos reales, DINOv2 acertaba 5 de 25 y CLIP 16 de 25.
+
+Si se cambia `versions.bin` o el modelo, hay que cambiar el nombre de `SCAN` en `public/sw.js`, porque los móviles que ya lo tienen no lo vuelven a bajar.
