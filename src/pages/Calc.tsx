@@ -28,22 +28,25 @@ const moveSlugName = (db: Db, slug: string) => db.moveList.find(m => m.slug === 
 
 export function CalcPage() {
   const { data: db, error } = useDb();
-  const { data: calc, error: calcError } = useCalc();
+  const { data: lib, error: libError } = useCalc();
   const { t, n } = useI18n();
   const [saved, setState] = useStored<State>('calc', INITIAL);
-  if (!db || !calc) return <Status error={error ?? calcError} />;
+  if (!db) return <Status error={error} />;
+  // Ya se puede elegir Pokemon mientras llegan la calculadora, los objetos y los movimientos
+  const calc = db.items.size ? lib : null;
+  const loadError = error ?? libError;
   const state = { ...INITIAL, ...saved };
   const upd = (patch: Partial<State>) => setState({ ...state, ...patch });
 
   return (
     <Page title={t('calc.title')} mon={state.a.id ?? 448} back="/tools" hint={t('calc.hint')}>
       {/* Resultados arriba, como en Showdown: se ven sin bajar hasta el final de los formularios */}
-      <Results calc={calc} state={state} atk={state.a} def={state.b} />
-      <Results calc={calc} state={state} atk={state.b} def={state.a} />
+      {calc && <Results calc={calc} state={state} atk={state.a} def={state.b} />}
+      {calc && <Results calc={calc} state={state} atk={state.b} def={state.a} />}
 
       <div className="calc-grid">
-        <SideCard calc={calc} label={t('calc.side1')} value={state.a} onChange={a => upd({ a })} />
-        <SideCard calc={calc} label={t('calc.side2')} value={state.b} onChange={b => upd({ b })} />
+        <SideCard calc={calc} error={loadError} label={t('calc.side1')} value={state.a} onChange={a => upd({ a })} />
+        <SideCard calc={calc} error={loadError} label={t('calc.side2')} value={state.b} onChange={b => upd({ b })} />
       </div>
       <div className="actions">
         <button className="btn" onClick={() => upd({ a: state.b, b: state.a })}>⇄ {t('calc.swap')}</button>
@@ -72,7 +75,7 @@ export function CalcPage() {
   );
 }
 
-function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string; value: Side; onChange: (s: Side) => void }) {
+function SideCard({ calc, error, label, value, onChange }: { calc: Calc | null; error: string | null; label: string; value: Side; onChange: (s: Side) => void }) {
   const { data: db } = useDb();
   const { t, n } = useI18n();
   const { team, sets } = useTeam();
@@ -101,7 +104,7 @@ function SideCard({ calc, label, value, onChange }: { calc: Calc; label: string;
             <Thumb id={p.id} size={170} />
             <div><strong>{n(p.n)}</strong><Types ids={p.t} /></div>
           </div>
-          {speciesName(calc, db, p) === null ? <p className="note">{t('set.unsupported')}</p> : (
+          {!calc ? <Status error={error} /> : speciesName(calc, db, p) === null ? <p className="note">{t('set.unsupported')}</p> : (
             <>
               <SetEditor key={p.id} calc={calc} p={p} value={value.set} onChange={s => set({ set: s })} />
               <div className="calc-opts">

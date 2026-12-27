@@ -12,11 +12,13 @@ export const SECTIONS: Record<string, [title: Key, description?: Key]> = {
 };
 
 // Que datos hacen falta para dibujar cada seccion, ademas de los Pokemon. El resto llega despues.
-// Las que no estan aqui (la calculadora, las fichas...) esperan a tenerlo todo.
+// Las que no estan aqui (las fichas...) esperan a tenerlo todo.
 const EXTRA: Record<string, string[]> = {
   '': [], pokedex: [], data: [], items: ['items'], abilities: ['abilities'], moves: ['moves'], types: [], natures: [], translator: ['search'], search: ['search'],
-  team: [], favorites: [], account: [], privacy: [], support: [], tools: [], scan: [], speed: ['items'], compare: ['abilities'], size: [], catch: ['items'],
+  team: [], favorites: [], account: [], privacy: [], support: [], tools: [], scan: [], calc: ['search'], speed: ['items'], compare: ['abilities'], size: [], catch: ['items'],
   games: [], pack: [], album: [], daily: ['search'], grid: [], quiz: ['search'], cry: ['search'], 'higher-lower': [], 'type-quiz': [], top10: [],
 };
 /** Los archivos de datos con los que ya se puede ver una seccion ('' = portada) */
 export const earlyFiles = (section: string) => EXTRA[section] && ['meta', 'dex', 'pokemon', 'tones', ...EXTRA[section]];
+/** Los que necesita despues para funcionar: se piden antes que el resto */
+export const NEXT: Record<string, string[]> = { calc: ['abilities', 'moves', 'items'] };

@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { PageData } from './page-data';
 import { subscribe, urlPath } from './router';
-import { earlyFiles } from './routes';
+import { NEXT, earlyFiles } from './routes';
 import { buildSearchIndex, type SearchEntry } from './search';
 
 export type Lang = 'zh' | 'en' | 'es';
@@ -141,7 +141,8 @@ const firstShown = (art: string[]) => Promise.race([
 ]);
 
 /** Casi todas las secciones se ven con unos pocos archivos: mientras llega el resto usan una base de datos incompleta */
-const needed = () => (globalThis.document ? earlyFiles(urlPath().split('/')[1]) : undefined);
+const section = () => urlPath().split('/')[1];
+const needed = () => (globalThis.document ? earlyFiles(section()) : undefined);
 async function loadEarly(files: string[]): Promise<Db> {
   const list = <T>(name: string) => (files.includes(name) ? loadJson<T[]>(name) : []);
   const [meta, species, pokemon, tones, abilities, moves, items, search] = await Promise.all([
@@ -166,6 +167,11 @@ export function loadDb(): Promise<Db> {
       early = { db: await loadEarly(files), files };
       changed();
       await new Promise(done => { setTimeout(done); }); // que se dibuje
+      const next = NEXT[section()];
+      if (next) {
+        early = { db: await loadEarly([...files, ...next]), files };
+        changed();
+      }
       await firstShown([...document.querySelectorAll<HTMLImageElement>('.big img, .banner-art img')].map(img => img.src));
     }
     const [meta, species, pokemon, abilities, moves, items, evolutions, search, tones] = await Promise.all([
