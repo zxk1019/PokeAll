@@ -40,7 +40,7 @@ export function AbilitiesPage() {
         </div>
       </div>
     }>
-      <p className="muted count">{t('ab.count', { n: list.length })}</p>
+      {q.trim() && !db.search.length ? <Status error={error} /> : <p className="muted count">{t('ab.count', { n: list.length })}</p>}
       <div className="ability-grid">
         {list.map(a => {
           const holders = db.abilityHolders.get(a.id) ?? [];

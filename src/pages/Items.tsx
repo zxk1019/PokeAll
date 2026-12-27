@@ -61,13 +61,13 @@ export function ItemsPage() {
         </div>
       </div>
     }>
-      <p className="muted count">{t('items.count', { n: list.length })}</p>
+      {q.trim() && !db.search.length ? <Status error={error} /> : <p className="muted count">{t('items.count', { n: list.length })}</p>}
       <div className="item-grid">
         {list.map(it => (
           <Link key={it.id} to={`/item/${it.id}`} className="tile item-tile" style={catTone(it.cat)}>
             <ItemIcon slug={it.slug} size={90} />
             <strong>{n(it.n)}</strong>
-            <span className="clamp">{n(textOf(db, it))}</span>
+            <span className="clamp">{(!it.tm || db.moves.size > 0) && n(textOf(db, it))}</span>
           </Link>
         ))}
       </div>

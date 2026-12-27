@@ -92,7 +92,7 @@ export function SpeedPage() {
           <div className="calc-team">
             <span className="muted small">{t('calc.fromTeam')}</span>
             {team.map((id, i) => (
-              <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} onClick={() => fromTeam(i)}><Thumb id={id} size={44} /></button>
+              <button key={i} className="btn icon-btn" title={n(db.pokemon.get(id)?.n)} disabled={!db.moves.size} onClick={() => fromTeam(i)}><Thumb id={id} size={44} /></button>
             ))}
           </div>
         )}

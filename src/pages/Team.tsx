@@ -23,13 +23,13 @@ function TeamSets({ members }: { members: Pokemon[] }) {
 }
 
 function TeamSetsBody({ members }: { members: Pokemon[] }) {
-  const { data: db } = useDb();
+  const { data: db, error: dbError } = useDb();
   const { data: calc, error } = useCalc();
   const { t, n } = useI18n();
   const { sets, setSet } = useTeam();
   const [sel, setSel] = useState(0);
   const [copied, setCopied] = useState(false);
-  if (!db || !calc) return <Status error={error} />;
+  if (!db?.items.size || !calc) return <Status error={error ?? dbError} />;
   const slot = Math.min(sel, members.length - 1);
   const p = members[slot];
   const exportText = async () => {

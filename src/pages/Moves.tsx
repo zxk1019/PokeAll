@@ -72,7 +72,7 @@ export function MovesPage() {
         </div>
       </div>
     }>
-      <p className="muted count">{t('mv.count', { n: list.length })}</p>
+      {q.trim() && !db.search.length ? <Status error={error} /> : <p className="muted count">{t('mv.count', { n: list.length })}</p>}
       <div className="move-grid">
         {list.map(m => (
           <Link key={m.id} to={`/move/${m.id}`} className={`move-tile t-${typeSlug(m.t)}`}>

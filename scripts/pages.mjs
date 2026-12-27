@@ -1,7 +1,7 @@
 // npm run pages, despues de npm run build (al publicar lo hace GitHub; en local no hace falta): crea un archivo para cada pagina y cada idioma (dist/es/pokemon/6.html...).
 // Todos cargan la misma web, pero cada uno lleva ya su titulo, su descripcion y su imagen: es lo que leen Google, WhatsApp o Discord.
 // Tambien hace las imagenes para compartir (dist/og), el mapa para los buscadores (sitemap.xml) y 404.html.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { createServer } from 'vite';
@@ -17,15 +17,17 @@ const raw = { pokemon, species, items, moves, abilities, evolutions, meta, tones
 const vite = await createServer({ root: ROOT, cacheDir: join(ROOT, 'node_modules', '.vite-pages'), server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 globalThis.matchMedia = () => ({ matches: false }); // la usa src/lib/pokemon.ts y aqui no hay navegador
 const { DICTS, LANGS } = await vite.ssrLoadModule('/src/lib/i18n.tsx');
-const { SECTIONS } = await vite.ssrLoadModule('/src/lib/routes.ts');
+const { SECTIONS, earlyFiles } = await vite.ssrLoadModule('/src/lib/routes.ts');
 const { pageData } = await vite.ssrLoadModule('/src/lib/page-data.ts');
 await vite.close();
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const short = s => (s.length > 200 ? s.slice(0, 199).trimEnd() + '…' : s);
-// La portada y la Pokedex piden sus datos a la vez que el codigo de la web, sin esperar a que arranque
-const dexData = ['meta', 'dex', 'pokemon', 'tones'].map(f => `<link rel="preload" as="fetch" href="${new URL(SITE).pathname}data/${f}.json" crossorigin />`).join('');
-const template = (await readFile(join(DIST, 'index.html'), 'utf8')).replace(dexData, '');
+// Cada seccion pide la letra y sus datos a la vez que el codigo de la web, sin esperar a que arranque (si la letra llega tarde, los textos se mueven)
+const font = (await readdir(join(DIST, 'assets'))).find(f => f.endsWith('.woff2'));
+const link = (as, file) => `<link rel="preload" as="${as}" href="${new URL(SITE).pathname}${file}" crossorigin />`;
+const preload = section => link('font', `assets/${font}`) + (earlyFiles(section) ?? []).map(f => link('fetch', `data/${f}.json`)).join('');
+const template = (await readFile(join(DIST, 'index.html'), 'utf8')).replace(preload(''), '');
 const TAG = { zh: 'zh-Hans', en: 'en', es: 'es' };
 const urls = [];
 
@@ -53,8 +55,8 @@ async function page(path, info, head = '') {
 const withData = (section, id) => '<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin /><script type="application/json" id="page-data">'
   + JSON.stringify(pageData(raw, section, id)).replaceAll('<', '\\u003c') + '</script>';
 const t = (lang, key) => DICTS[lang][key];
-await page('', l => ({ title: `PokeAll · ${t(l, 'tagline')}`, text: t(l, 'share') }), dexData);
-for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l => ({ title: `${t(l, title)} · PokeAll`, text: text ? t(l, text) : t(l, 'share') }), path === 'pokedex' ? dexData : '');
+await page('', l => ({ title: `PokeAll · ${t(l, 'tagline')}`, text: t(l, 'share') }), preload(''));
+for (const [path, [title, text]] of Object.entries(SECTIONS)) await page(path, l => ({ title: `${t(l, title)} · PokeAll`, text: text ? t(l, text) : t(l, 'share') }), preload(path));
 const type = (id, l) => meta.types[id - 1].n[l];
 for (const p of pokemon) {
   const sp = species[p.sp - 1];
@@ -70,7 +72,7 @@ for (const [path, list] of [['item', items], ['move', moves], ['ability', abilit
 
 // Direcciones que no existen: se abre la web y ella decide. La raiz (sin idioma) abre la portada
 await writeFile(join(DIST, '404.html'), template);
-await writeFile(join(DIST, 'index.html'), template.replace('</head>', dexData + '</head>'));
+await writeFile(join(DIST, 'index.html'), template.replace('</head>', preload('') + '</head>'));
 await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.sort().map(u => `<url><loc>${u}</loc></url>`).join('\n')}</urlset>`);
 
 // ---------- imagen de cada Pokemon: su miniatura sobre su color, como en su ficha ----------

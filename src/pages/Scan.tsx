@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { useDb, type Pokemon } from '../lib/data';
+import { loadDb, useDb, type Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 import { useStored } from '../lib/storage';
@@ -50,7 +50,7 @@ export function ScanPage() {
   }, [photo]);
 
   if (!db) return <Status error={error} />;
-  const say = (p: Pokemon) => speech.say(speechOf(p, db.species.get(p.sp)!, nl));
+  const say = (p: Pokemon) => loadDb().then(all => speech.say(speechOf(p, all.species.get(p.sp)!, nl)), () => {}); // la descripcion llega despues
 
   const analyze = async (ph: Photo) => {
     const id = ++run.current;

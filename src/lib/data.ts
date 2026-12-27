@@ -2,6 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { PageData } from './page-data';
 import { subscribe, urlPath } from './router';
+import { earlyFiles } from './routes';
 import { buildSearchIndex, type SearchEntry } from './search';
 
 export type Lang = 'zh' | 'en' | 'es';
@@ -139,26 +140,30 @@ const firstShown = (art: string[]) => Promise.race([
   new Promise(done => { setTimeout(done, 3000); }),
 ]);
 
-/** La portada y la Pokedex se ven solo con los Pokemon: mientras llega el resto usan una base de datos sin textos, objetos ni movimientos */
-const inDex = () => !!globalThis.document && ['/', '/pokedex'].includes(urlPath());
-async function loadDex(): Promise<Db> {
-  const [meta, species, pokemon, tones] = await Promise.all([
+/** Casi todas las secciones se ven con unos pocos archivos: mientras llega el resto usan una base de datos incompleta */
+const needed = () => (globalThis.document ? earlyFiles(urlPath().split('/')[1]) : undefined);
+async function loadEarly(files: string[]): Promise<Db> {
+  const list = <T>(name: string) => (files.includes(name) ? loadJson<T[]>(name) : []);
+  const [meta, species, pokemon, tones, abilities, moves, items, search] = await Promise.all([
     loadJson<Meta>('meta'), loadJson<Species[]>('dex'), loadJson<Pokemon[]>('pokemon'), loadJson<Record<string, [number, number]>>('tones'),
+    list<Ability>('abilities'), list<Move>('moves'), list<Item>('items'), list<SearchRow>('search'),
   ]);
-  return makeDb({ meta, species, pokemon, tones, abilities: [], moves: [], items: [], evolutions: {}, search: [] });
+  return makeDb({ meta, species, pokemon, tones, abilities, moves, items, evolutions: {}, search });
 }
 
-// Lo que ven los componentes: la base de datos entera, la de la portada y la Pokedex, o el error
-let full: Db | null = null, dex: Db | null = null, failed: string | null = null;
+// Lo que ven los componentes: la base de datos entera, la incompleta (si le basta a la seccion que se ve) o el error
+let full: Db | null = null, early: { db: Db; files: string[] } | null = null, failed: string | null = null;
+const earlyDb = () => (early && needed()?.every(f => early!.files.includes(f)) ? early.db : null);
 const watchers = new Set<() => void>();
 const changed = () => watchers.forEach(run => run());
 
 let dbPromise: Promise<Db> | null = null;
 export function loadDb(): Promise<Db> {
   dbPromise ??= (async () => {
+    const files = needed();
     if (first) await firstShown(first.art);
-    else if (inDex()) {
-      dex = await loadDex();
+    else if (files) {
+      early = { db: await loadEarly(files), files };
       changed();
       await new Promise(done => { setTimeout(done); }); // que se dibuje
       await firstShown([...document.querySelectorAll<HTMLImageElement>('.big img, .banner-art img')].map(img => img.src));
@@ -198,9 +203,9 @@ const watch = (run: () => void) => {
   loadDb().catch(() => {});
   return () => { watchers.delete(run); };
 };
-/** Todos los datos. Mientras llegan, los que trae el html de la primera pagina o los de la portada y la Pokedex */
+/** Todos los datos. Mientras llegan, los que trae el html de la primera pagina o los justos para la seccion */
 export function useDb() {
-  const data = useSyncExternalStore(watch, () => full ?? onFirst()?.db ?? (dex && inDex() ? dex : null));
+  const data = useSyncExternalStore(watch, () => full ?? onFirst()?.db ?? earlyDb());
   const error = useSyncExternalStore(watch, () => failed);
   return { data, error };
 }
