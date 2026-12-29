@@ -1,4 +1,4 @@
-// Buscador propio: sin tildes, sin mayúsculas, con pinyin (pikaqiu / pkq) y con erratas leves.
+// Buscador propio: sin tildes, sin mayúsculas, con pinyin (pikaqiu / pkq), con erratas leves y con las palabras en otro orden.
 import type { L, SearchRow } from './data';
 
 export type Kind = 'p' | 'i' | 'a' | 'm' | 't' | 'n';
@@ -62,7 +62,16 @@ function editDistance(a: string, b: string, max: number): number {
 
 const isLatin = (s: string) => /^[a-z0-9]+$/.test(s);
 
-function score(e: SearchEntry, q: string, fuzzy: boolean): number {
+const SMALL_WORDS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'the', 'of']);
+/** Las palabras de un nombre, sin las que no dicen nada: "Danza de Espadas" -> danza, espadas */
+const wordsOf = (s: string) => s.split(/[\s\-()（）]+/).map(norm).filter(w => w && !SMALL_WORDS.has(w));
+/** Las palabras valen en cualquier orden y con alguna falta: "charizard mega", "ball ultra" */
+const sameWords = (name: string, words: string[]) => {
+  const own = wordsOf(name);
+  return words.every(q => own.some(w => w.startsWith(q) || (q.length >= 4 && editDistance(q, w, 1) <= 1)));
+};
+
+function score(e: SearchEntry, q: string, fuzzy: boolean, words: string[]): number {
   let best = 0;
   for (const k of e.keys) {
     if (k === q) return 100;
@@ -82,6 +91,11 @@ function score(e: SearchEntry, q: string, fuzzy: boolean): number {
       const d = Math.min(editDistance(q, k, max), editDistance(q, k.slice(0, q.length), max));
       if (d <= max) best = Math.max(best, 35 - d * 8);
     }
+  }
+  if (fuzzy && !best) {
+    if (words.length > 1 && [e.n.zh, e.n.en, e.n.es].some(name => name && sameWords(name, words))) return 25;
+    // En chino, un caracter equivocado (比卡丘)
+    if (q.length >= 3 && !isLatin(q) && e.keys.some(k => k.length === q.length && editDistance(q, k, 1) <= 1)) return 25;
   }
   return best;
 }
@@ -106,11 +120,12 @@ export function search(index: SearchEntry[], query: string, opts: SearchOptions 
 
   const q = norm(raw);
   if (!q) return [];
+  const words = wordsOf(raw);
   const run = (fuzzy: boolean) => {
     const out: { e: SearchEntry; s: number }[] = [];
     for (const e of pool) {
       if (opts.onlyDefaultForms && e.kind === 'p' && e.extra === '') continue;
-      let s = score(e, q, fuzzy);
+      let s = score(e, q, fuzzy, words);
       if (!s) continue;
       // Los Pokémon suelen ser lo que más se busca; sus formas (Mega, gorras de Pikachu...) van detrás
       if (e.kind === 'p') s += e.extra !== '' ? 4 : -15;

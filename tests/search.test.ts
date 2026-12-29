@@ -6,6 +6,7 @@ test.each([
   ['皮卡丘', 'Pikachu'], ['pikaqiu', 'Pikachu'], ['pkq', 'Pikachu'], ['25', 'Pikachu'], ['#25', 'Pikachu'],
   ['PIKACHU', 'Pikachu'], ['pikachuu', 'Pikachu'], ['charzard', 'Charizard'],
   ['piedra trueno', 'Thunder Stone'], ['punofuego', 'Fire Punch'], ['rayo', 'Thunderbolt'], ['十万伏特', 'Thunderbolt'],
+  ['terremotto', 'Earthquake'], ['charizard mega', 'Mega Charizard X'], ['danza de espadas', 'Swords Dance'], ['比卡丘', 'Pikachu'],
 ])('"%s" encuentra %s', (q, name) => {
   expect(search(db.search, q)[0].n.en).toBe(name);
 });
