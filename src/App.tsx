@@ -102,7 +102,7 @@ function usePageTitle() {
   const { data: db } = useDb();
   const list = { pokemon: db?.pokemon, item: db?.items, ability: db?.abilities, move: db?.moves }[section ?? ''];
   const thing = list?.get(Number(param));
-  const name = thing ? n(thing.n) : section === 'search' ? t('search.title', { q: query.get('q') ?? '' }) : SECTIONS[section] && t(SECTIONS[section][0]);
+  const name = thing ? n(thing.n) : section === 'search' ? t('search.title', { q: query.get('q') ?? '' }) : SECTIONS[section] && t(SECTIONS[section]);
   const title = name ? `${name} · PokeAll` : `PokeAll · ${t('tagline')}`;
   useEffect(() => { document.title = title; }, [title]);
   useEffect(() => { document.querySelector('link[rel=canonical]')?.setAttribute('href', window.location.href); }, [path, query, lang]);

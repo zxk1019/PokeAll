@@ -26,7 +26,7 @@ Web de información Pokémon en chino (simplificado), inglés y español. Todo s
 - **Mi cuenta** (opcional): con Google o con correo, los Pokémon escaneados, cartas, favoritos, equipos y rachas se guardan también en la cuenta y salen en cualquier aparato. Ver [cómo funciona](#las-cuentas).
 - **Favoritos**, copia de seguridad, modo claro/oscuro y buscador global.
 
-El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu` o `pkq`), por número (`#25`) y con erratas leves (`charmandr`).
+El buscador encuentra cosas en cualquier idioma, sin tildes, en pinyin (`pikaqiu` o `pkq`), por número (`#25`) y con erratas leves (`charmandr`) y con las palabras en otro orden (`charizard mega`).
 
 ## Cómo arrancarlo
 
@@ -91,7 +91,7 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | --- | --- | --- |
 | Frontend | React 19 + TypeScript + Vite | Lo más usado ahora mismo, arranca rápido y TypeScript avisa de los errores al escribir. |
 | Router | Uno propio (`src/lib/router.tsx`) | Direcciones normales con el idioma delante: `/es/pokemon/6`. Los enlaces antiguos con `#` siguen funcionando. |
-| Página de cada Pokémon | `scripts/pages.mjs` | Crea un archivo por página e idioma con su título, descripción e imagen, para que Google y WhatsApp las vean por separado. El de cada Pokémon, objeto, movimiento y habilidad lleva dentro sus datos (`src/lib/page-data.ts`), así se ve sin esperar a los de toda la web. |
+| Página de cada Pokémon | `scripts/pages.mjs` | Crea un archivo por página e idioma con su título, descripción, imagen y enlaces, para que Google y WhatsApp las vean por separado. El de cada Pokémon, objeto, movimiento y habilidad lleva dentro sus datos (`src/lib/page-data.ts`), así se ve sin esperar a los de toda la web. |
 | Estilos | CSS normal con variables (`src/styles.css`) | Sin librerías; modo oscuro con las mismas variables. Las animaciones también son CSS (y View Transitions), y se apagan si el sistema pide menos movimiento. |
 | Letra | [Anybody](https://github.com/etcetera-type/Anybody) (licencia OFL), incluida en la web | Es variable: el nombre de cada Pokémon se estrecha o se ensancha hasta llenar la pantalla. En chino se usa la letra del sistema. |
 | Buscador | Propio (`src/lib/search.ts`) | Para que entienda pinyin, chino, tildes y erratas a la vez. |

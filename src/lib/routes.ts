@@ -1,14 +1,12 @@
-// Titulo y descripcion de cada seccion: para la pestaña del navegador y para los archivos que ven Google y WhatsApp (scripts/pages.mjs).
+// Titulo de cada seccion: para la pestaña del navegador y para los archivos que ven Google y WhatsApp (scripts/pages.mjs).
 import type { Key } from './i18n';
 
-export const SECTIONS: Record<string, [title: Key, description?: Key]> = {
-  pokedex: ['nav.pokedex'], data: ['nav.data'], items: ['nav.items', 'home.items'], abilities: ['nav.abilities', 'home.abilities'], moves: ['nav.moves', 'home.moves'],
-  types: ['nav.types', 'home.types'], natures: ['nav.natures', 'home.natures'], translator: ['tr.title', 'home.translator'],
-  team: ['team.title', 'team.hint'], favorites: ['nav.favorites'], account: ['account.title', 'account.desc'], privacy: ['privacy.title', 'privacy.short'], support: ['support.title', 'support.hint'], backup: ['backup.title', 'backup.desc'],
-  tools: ['nav.tools'], scan: ['scan.title', 'tools.scan'], calc: ['calc.title', 'home.calc'], speed: ['speed.title', 'tools.speed'], compare: ['cmp.title', 'home.compare'],
-  size: ['size.title', 'tools.size'], catch: ['catch.title', 'tools.catch'],
-  games: ['nav.games'], pack: ['pack.title', 'games.pack'], album: ['album.title', 'album.desc'], daily: ['daily.title', 'games.daily'], grid: ['grid.title', 'games.grid'],
-  quiz: ['quiz.title', 'home.quiz'], cry: ['cry.title', 'games.cry'], 'higher-lower': ['hl.title', 'games.hl'], 'type-quiz': ['tq.title', 'games.tq'], top10: ['top.title', 'games.top'],
+export const SECTIONS: Record<string, Key> = {
+  pokedex: 'nav.pokedex', data: 'nav.data', items: 'nav.items', abilities: 'nav.abilities', moves: 'nav.moves', types: 'nav.types', natures: 'nav.natures', translator: 'tr.title',
+  team: 'team.title', favorites: 'nav.favorites', account: 'account.title', privacy: 'privacy.title', support: 'support.title', backup: 'backup.title',
+  tools: 'nav.tools', scan: 'scan.title', calc: 'calc.title', speed: 'speed.title', compare: 'cmp.title', size: 'size.title', catch: 'catch.title',
+  games: 'nav.games', pack: 'pack.title', album: 'album.title', daily: 'daily.title', grid: 'grid.title',
+  quiz: 'quiz.title', cry: 'cry.title', 'higher-lower': 'hl.title', 'type-quiz': 'tq.title', top10: 'top.title',
 };
 
 // Que datos hacen falta para dibujar cada seccion, ademas de los Pokemon. El resto llega despues.

@@ -2,8 +2,9 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { db } from './db';
 import { isRare, packOf } from '../src/lib/pack';
 import { makeBackup, readBackup, restoreBackup, store } from '../src/lib/storage';
+import { DESCRIPTIONS } from '../src/lib/descriptions';
 import { SECTIONS } from '../src/lib/routes';
-import { DICTS } from '../src/lib/i18n';
+import { DICTS, LANGS } from '../src/lib/i18n';
 
 // localStorage de mentira: guarda cada clave como propiedad, como el de verdad
 beforeEach(() => {
@@ -45,6 +46,10 @@ test('Ogerpon tiene Evocarrecuerdos solo al teracristalizar', () => {
   expect(db.abilityList.filter(a => !db.abilityHolders.get(a.id)?.length)).toEqual([]);
 });
 
-test('cada seccion tiene titulo y descripcion', () => {
-  for (const keys of Object.values(SECTIONS)) for (const k of keys) expect(DICTS.es[k!], k).toBeTruthy();
+test('cada seccion tiene titulo y su propia descripcion', () => {
+  expect(Object.keys(DESCRIPTIONS)).toEqual(Object.keys(SECTIONS));
+  for (const lang of LANGS) {
+    for (const k of Object.values(SECTIONS)) expect(DICTS[lang][k], `${lang} ${k}`).toBeTruthy();
+    expect(new Set(Object.values(DESCRIPTIONS).map(d => d[lang])).size).toBe(Object.keys(SECTIONS).length);
+  }
 });
