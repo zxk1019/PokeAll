@@ -160,7 +160,8 @@ const changed = () => watchers.forEach(run => run());
 
 let dbPromise: Promise<Db> | null = null;
 export function loadDb(): Promise<Db> {
-  dbPromise ??= (async () => {
+  if (dbPromise) return dbPromise; // cada componente que usa los datos pasa por aqui: solo se avisa una vez
+  dbPromise = (async () => {
     const files = needed();
     if (first) await firstShown(first.art);
     else if (files) {
