@@ -1160,7 +1160,7 @@ const zh: Record<Key, string> = {
   'search.placeholder': '搜索宝可梦、道具、招式…',
   'search.noResults': '没有结果',
   'search.seeAll': '查看全部结果',
-  'search.title': '“{q}”的搜索结果',
+  'search.title': '“{q}” 的搜索结果',
   'search.hint': '可以用任何语言、拼音（pikaqiu 或 pkq）或图鉴编号（#25）搜索。',
   'kind.p': '宝可梦', 'kind.i': '道具', 'kind.a': '特性', 'kind.m': '招式', 'kind.t': '属性', 'kind.n': '性格',
   loading: '加载中…',

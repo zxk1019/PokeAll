@@ -1,5 +1,5 @@
 // El escenario: un Pokemon a pantalla completa sobre su propio color, con el nombre gigante detras.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { Pokemon } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { calm, thumbUrl, toneStyle } from '../lib/pokemon';
@@ -18,19 +18,34 @@ function fit(el: HTMLElement, max: number) {
   const w = wide > thin ? 50 + ((room / size * 100 - thin) / (wide - thin)) * 100 : 100;
   el.style.fontSize = size + 'px';
   el.style.setProperty('--w', Math.max(50, Math.min(150, w)) + '%');
+  return size;
 }
 
-/** Un texto gigante que siempre cabe. hidden: es decoracion, asi que va sin el parentesis y los lectores de pantalla se lo saltan */
+/** Parte un titulo por el espacio mas cercano a la mitad */
+function halves(text: string) {
+  const spaces = [...text.matchAll(/ /g)].map(m => m.index);
+  if (!spaces.length) return [text];
+  const cut = spaces.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, cut), text.slice(cut + 1)];
+}
+
+/** Un texto gigante que siempre cabe, en dos lineas si en una saldria muy pequeño. hidden: es decoracion, asi que va sin el parentesis y los lectores de pantalla se lo saltan */
 export function Giant({ text, max, as: Tag = 'div', className = 'fitted', hidden }: { text: string; max: number; as?: 'div' | 'h1'; className?: string; hidden?: boolean }) {
   const el = useRef<HTMLHeadingElement & HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const run = () => { if (el.current) fit(el.current, max); };
+    const run = () => {
+      if (!el.current) return;
+      el.current.classList.remove('two');
+      if (fit(el.current, max) >= 40 || el.current.children.length < 2) return;
+      el.current.classList.add('two');
+      fit(el.current, max);
+    };
     run();
     document.fonts.ready.then(run);
     window.addEventListener('resize', run);
     return () => window.removeEventListener('resize', run);
   }, [text, max]);
-  return <Tag className={className} ref={el} aria-hidden={hidden}><span key={text}>{hidden ? text.replace(/ \(.+\)$/, '') : text}</span></Tag>;
+  return <Tag className={className} ref={el} key={hidden ? undefined : text} aria-hidden={hidden}>{hidden ? <span key={text}>{text.replace(/ \(.+\)$/, '')}</span> : halves(text).map((part, i) => <Fragment key={i}>{i > 0 && ' '}<span>{part}</span></Fragment>)}</Tag>;
 }
 
 /** La cabecera es transparente arriba del todo; al bajar se pone el fondo para que se lea */
