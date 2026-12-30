@@ -616,6 +616,64 @@ const abilityEffects = {};
   for (const id of regionsGone) delete regions[id];
 }
 
+// ---------- nombres repetidos ----------
+// Fichas distintas con el mismo nombre oficial (Ultra Ball normal y la de Leyendas: Arceus, los Pokemon dominantes...):
+// se les pone detras, entre parentesis, lo que las distingue, con palabras de los propios juegos.
+// Solo en los idiomas donde el nombre se repite ("Totem Gumshoos" ya se entiende).
+{
+  const CODES = ['zh', 'en', 'es'];
+  const formName = id => pokemonById.get(id).f ?? formNames.get(Number(defaultFormOf.get(id).id));
+  const speciesName = id => speciesNames.get(id);
+  const game = (...ids) => Object.fromEntries(CODES.map(l => [l, ids.map(id => versionNames.get(id)[l]).join(' / ')]));
+  const comma = l => (l === 'zh' ? '，' : ', ');
+  const both = (a, b) => Object.fromEntries(CODES.map(l => [l, a[l] + comma(l) + b[l]]));
+  const totem = { zh: '霸主', en: 'Totem', es: 'Dominante' };
+  const partner = { zh: '搭档', en: 'Partner', es: 'Compañero' };
+  const letsGo = { zh: 'Let’s Go', en: 'Let’s Go', es: 'Let’s Go' };
+  const arceus = game(39), oras = game(25, 26);
+
+  const POKEMON = {
+    10093: both(formName(10092), totem), 10149: both(formName(10115), totem), 10145: both(formName(10143), totem),
+    10158: partner, 10159: partner,
+    10116: abilityNames.get(210), 10118: abilityNames.get(211), 10151: abilityNames.get(20),
+    10178: formName(10177),
+    10219: formName(849), 10228: formName(10184), 10226: formName(892), 10227: formName(10191),
+    10314: formName(678), 10326: formName(10025), 10318: formName(10147),
+    10322: formName(978), 10323: formName(10258), 10324: formName(10259),
+  };
+  for (const id of [10121, 10122, 10128, 10129, 10144, 10146, 10150, 10153, 10154]) POKEMON[id] = totem;
+  for (let id = 10130; id <= 10135; id++) POKEMON[id] = formName(id + 7); // Minior: el color de su nucleo
+  const ITEMS = {
+    543: game(10, 11), 679: game(21, 22), 733: game(23, 24), 1142: game(33, 34),
+    1033: speciesName(25), 1034: speciesName(133),
+  };
+  for (const id of [2220, 2221, 2222, 2223]) ITEMS[id] = arceus;
+  for (const id of [1020, 1021, 1022, 1023]) ITEMS[id] = letsGo;
+  for (const id of [770, 773, 774, 775, 776]) ITEMS[id] = oras;
+  // En chino estos cuatro se llaman "？？？": se les pone el nombre ingles
+  for (const it of items) if (it.n.zh === '？？？') ITEMS[it.id] = { zh: it.n.en };
+  const CLASSES = { physical: { zh: '物理', en: 'Physical', es: 'Físico' }, special: { zh: '特殊', en: 'Special', es: 'Especial' } };
+  const MOVES = Object.fromEntries(moves.filter(m => m.slug.includes('--')).map(m => [m.id, CLASSES[m.slug.split('--')[1]]]));
+  const ABILITIES = { 266: speciesName(896), 267: speciesName(897) };
+
+  const tagged = (name, label, l) => (name.endsWith(')') ? `${name.slice(0, -1)}${comma(l)}${label})` : `${name} (${label})`);
+  const addLabels = (list, labels, field) => {
+    for (const l of CODES) {
+      const key = x => (field === 'f' ? x.sp + ':' : '') + x[field]?.[l];
+      const count = new Map();
+      for (const x of list) count.set(key(x), (count.get(key(x)) ?? 0) + 1);
+      for (const x of list.filter(x => labels[x.id] && count.get(key(x)) > 1)) x[field][l] = tagged(x[field][l], labels[x.id][l], l);
+    }
+  };
+  addLabels(pokemon, POKEMON, 'n');
+  // Las formas sin nombre propio usan la etiqueta; las que lo repiten dentro de su especie tambien la llevan
+  addLabels(pokemon.filter(p => p.f), POKEMON, 'f');
+  for (const p of pokemon) if (POKEMON[p.id]) p.f ??= { ...POKEMON[p.id] };
+  addLabels(items, ITEMS, 'n');
+  addLabels(moves, MOVES, 'n');
+  addLabels(abilities, ABILITIES, 'n');
+}
+
 // ---------- índice de búsqueda ----------
 console.log('Índice de búsqueda...');
 // Cada entrada: [tipo, id, zh, en, es, pinyin, iniciales, extra]

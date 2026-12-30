@@ -44,7 +44,8 @@ export function speciesName(c: Calc, db: Db, p: Pokemon): string | null {
   }
   return null;
 }
-export const moveName = (c: Calc, m: Move) => gen9(c).moves.get(c.toID(m.slug))?.name ?? gen9(c).moves.get(c.toID(m.n.en ?? ''))?.name ?? null;
+// Los movimientos Z salen dos veces, con "--physical" y "--special" en el slug
+export const moveName = (c: Calc, m: Move) => gen9(c).moves.get(c.toID(m.slug.replace(/--.*/, '')))?.name ?? gen9(c).moves.get(c.toID(m.n.en ?? ''))?.name ?? null;
 export function itemName(c: Calc, db: Db, id?: number) {
   const it = id ? db.items.get(id) : undefined;
   return it ? gen9(c).items.get(c.toID(it.n.en ?? it.slug))?.name ?? gen9(c).items.get(c.toID(it.slug))?.name ?? null : null;
