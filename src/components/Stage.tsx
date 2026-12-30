@@ -20,7 +20,7 @@ function fit(el: HTMLElement, max: number) {
   el.style.setProperty('--w', Math.max(50, Math.min(150, w)) + '%');
 }
 
-/** Un texto gigante que siempre cabe. hidden: es decoracion y los lectores de pantalla se lo saltan */
+/** Un texto gigante que siempre cabe. hidden: es decoracion, asi que va sin el parentesis y los lectores de pantalla se lo saltan */
 export function Giant({ text, max, as: Tag = 'div', className = 'fitted', hidden }: { text: string; max: number; as?: 'div' | 'h1'; className?: string; hidden?: boolean }) {
   const el = useRef<HTMLHeadingElement & HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -30,7 +30,7 @@ export function Giant({ text, max, as: Tag = 'div', className = 'fitted', hidden
     window.addEventListener('resize', run);
     return () => window.removeEventListener('resize', run);
   }, [text, max]);
-  return <Tag className={className} ref={el} aria-hidden={hidden}><span key={text}>{text}</span></Tag>;
+  return <Tag className={className} ref={el} aria-hidden={hidden}><span key={text}>{hidden ? text.replace(/ \(.+\)$/, '') : text}</span></Tag>;
 }
 
 /** La cabecera es transparente arriba del todo; al bajar se pone el fondo para que se lea */

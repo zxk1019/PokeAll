@@ -6,7 +6,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { useStored } from '../lib/storage';
 import { artworkUrl, defaultPokemon, formatHeight, formatWeight, toneStyle } from '../lib/pokemon';
 import { Page } from '../components/Hero';
-import { Status, Thumb } from '../components/ui';
+import { Name, Status, Thumb } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { NumberInput } from '../components/SetEditor';
 
@@ -99,7 +99,7 @@ export function SizePage() {
       <div className="size-list">
         {mons.map(p => (
           <div key={p.id} className="slab size-card" style={toneStyle(p)}>
-            <Link to={`/pokemon/${p.id}`}><Thumb id={p.id} size={84} /> <strong>{n(p.n)}</strong></Link>
+            <Link to={`/pokemon/${p.id}`}><Thumb id={p.id} size={84} /> <strong><Name text={n(p.n)} /></strong></Link>
             <span>{formatHeight(p.h)} · {p.w ? formatWeight(p.w) : '—'}</span>
             <span className="muted small">{t('size.times', { n: (p.h / 10 / me).toLocaleString(lang, { maximumFractionDigits: p.h / 10 < me ? 2 : 1 }) })}</span>
             {ids.length > 1 && <button className="slot-remove" onClick={() => setIds(ids.filter(i => i !== p.id).join(','))} aria-label={`${t('cmp.remove')} ${n(p.n)}`}>✕</button>}

@@ -3,7 +3,7 @@ import { useI18n, type Key } from '../lib/i18n';
 import { Link, useLocation } from '../lib/router';
 import { KINDS, search } from '../lib/search';
 import { Page } from '../components/Hero';
-import { PokemonCard, Section, Status } from '../components/ui';
+import { Name, PokemonCard, Section, Status } from '../components/ui';
 import { EntryIcon, entryPath, SearchBox } from '../components/SearchBox';
 
 export function SearchPage() {
@@ -29,7 +29,7 @@ export function SearchPage() {
                   <Link to={entryPath(e)} className="row-link">
                     <EntryIcon e={e} />
                     <span className="row-main">
-                      <span className="row-title">{n(e.n)}</span>
+                      <span className="row-title"><Name text={n(e.n)} /></span>
                     </span>
                   </Link>
                 </li>

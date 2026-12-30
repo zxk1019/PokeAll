@@ -6,7 +6,7 @@ import { useSpeech } from '../lib/speech';
 import { useTeam } from '../lib/storage';
 import { cryUrl, defensiveChart, dexNumber, formatHeight, formatWeight, multLabel, statColor, toneStyle, total } from '../lib/pokemon';
 import { Stage } from '../components/Stage';
-import { Desc, FavButton, ItemIcon, Section, SpeakButton, speechOf, Status, Thumb, TypeBadge, Types } from '../components/ui';
+import { Desc, FavButton, ItemIcon, Name, Section, SpeakButton, speechOf, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { EvolutionTree } from '../components/Evolution';
 import { Learnset } from '../components/Learnset';
 
@@ -84,7 +84,7 @@ export function PokemonPage({ id }: { id: number }) {
       <Stage p={p} shiny={shiny} className="mon-stage" onStep={d => { const to = d > 0 ? next : prev; if (to) navigate(`/pokemon/${to.id}`); }}>
         <div className="stage-facts">
           <span className="poke-num">{dexNumber(p.sp)}</span>
-          <h1 className="second-name">{n(p.n)}</h1>
+          <h1 className="second-name"><Name text={n(p.n)} /></h1>
           <p className="genus">{n(sp.g)}</p>
           <div className="tags">
             <Types ids={p.t} />
@@ -125,7 +125,7 @@ export function PokemonPage({ id }: { id: number }) {
               return (
                 <Link key={fid} to={`/pokemon/${fid}`} className={'form-tile' + (fid === p.id ? ' active' : '')} style={toneStyle(f)} aria-current={fid === p.id ? 'page' : undefined}>
                   <Thumb id={fid} size={104} />
-                  <span>{formLabel(f)}</span>
+                  <span><Name text={formLabel(f)} /></span>
                 </Link>
               );
             })}
@@ -159,7 +159,7 @@ export function PokemonPage({ id }: { id: number }) {
             return (
               <li key={aid}>
                 <div className="ability-name">
-                  <Link to={`/ability/${aid}`}>{n(a.n)}</Link>
+                  <Link to={`/ability/${aid}`}><Name text={n(a.n)} /></Link>
                   {hidden === 1 && <span className="tag">{t('pk.hidden')}</span>}
                   {a === teraAbility && <span className="tag">{t('ab.asTera')}</span>}
                   {a.ex && <span className="tag gold" title={t(`ab.ex.${a.ex}.long` as Key)}>★ {t(`ab.ex.${a.ex}` as Key)}</span>}
@@ -184,7 +184,7 @@ export function PokemonPage({ id }: { id: number }) {
           <div className="chip-list">
             {p.held.map(iid => {
               const it = db.items.get(iid);
-              return it ? <Link key={iid} to={`/item/${iid}`} className="poke-chip"><ItemIcon slug={it.slug} /> <span>{n(it.n)}</span></Link> : null;
+              return it ? <Link key={iid} to={`/item/${iid}`} className="poke-chip"><ItemIcon slug={it.slug} /> <span><Name text={n(it.n)} /></span></Link> : null;
             })}
           </div>
         </Section>

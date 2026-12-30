@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { BALLS, CATCH_DEFAULT, catchChance, type CatchState } from '../lib/catch';
 import { toneStyle } from '../lib/pokemon';
 import { Page } from '../components/Hero';
-import { Artwork, ItemIcon, Section, Status, Types } from '../components/ui';
+import { Artwork, ItemIcon, Name, Section, Status, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { NumberInput } from '../components/SetEditor';
 
@@ -38,7 +38,7 @@ export function CatchPage() {
     }>
       <div className="calc-grid">
         <section className="slab" style={toneStyle(p)}>
-          <Link to={`/pokemon/${p.id}`} className="slab-mon"><Artwork id={p.id} size={260} alt="" /><strong>{n(p.n)}</strong></Link>
+          <Link to={`/pokemon/${p.id}`} className="slab-mon"><Artwork id={p.id} size={260} alt="" /><strong><Name text={n(p.n)} /></strong></Link>
           <Types ids={p.t} />
           <p className="muted small">{t('pk.catchRate')}: <strong>{sp.cr}</strong> / 255</p>
           <label className="catch-hp">{t('catch.hp', { n: s.hp })}
@@ -67,7 +67,7 @@ export function CatchPage() {
                 <span className="catch-pct">{num(c * 100, c < 0.1 ? 1 : 0)}%</span>
                 <span className="catch-info">
                   <span className="chip-list">
-                    {balls.map(b => { const it = ballItem(b); return it && <Link key={b} to={`/item/${it.id}`} className="poke-chip"><ItemIcon slug={b} size={40} /> {n(it.n)}</Link>; })}
+                    {balls.map(b => { const it = ballItem(b); return it && <Link key={b} to={`/item/${it.id}`} className="poke-chip"><ItemIcon slug={b} size={40} /> <span><Name text={n(it.n)} /></span></Link>; })}
                   </span>
                   <span className="calc-bar"><span style={{ width: `${c * 100}%` }} /></span>
                   <span className="muted small">{c === 1 ? t('catch.sure') : t('catch.average', { n: num(1 / c, 1) })}</span>

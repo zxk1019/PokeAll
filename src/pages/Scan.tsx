@@ -7,7 +7,7 @@ import { dexNumber, toneStyle } from '../lib/pokemon';
 import { DOWNLOAD_MB, loadScanner, type Match } from '../lib/scan';
 import { useSpeech } from '../lib/speech';
 import { Page } from '../components/Hero';
-import { Artwork, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
+import { Artwork, Name, SpeakButton, speechOf, Status, Thumb, Types } from '../components/ui';
 
 /** Por debajo de esto se dice que no esta claro. Por encima acierta el 96% de las fotos dificiles (scripts/scan/README.md) */
 const SURE = 0.6;
@@ -162,7 +162,7 @@ export function ScanPage() {
             <Artwork id={best.id} size={320} alt="" />
             <div>
               <span className="poke-num">{dexNumber(best.sp)}</span>
-              <h2><Link to={`/pokemon/${best.id}`}>{n(best.n)}</Link></h2>
+              <h2><Link to={`/pokemon/${best.id}`}><Name text={n(best.n)} /></Link></h2>
               <Types ids={best.t} />
               <div className="actions"><SpeakButton speech={speech} onSay={() => say(best)} /></div>
               {scanned.includes(best.sp)
@@ -174,7 +174,7 @@ export function ScanPage() {
           <ul className="scan-others">
             {result.slice(1).map(m => {
               const p = db.pokemon.get(m.id)!;
-              return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Thumb id={p.id} size={44} /> {n(p.n)}</Link> <button className="btn small" onClick={() => itIs(m)}>{t('scan.this')}</button></li>;
+              return <li key={m.sp}><Link to={`/pokemon/${p.id}`} className="poke-chip"><Thumb id={p.id} size={44} /> <span><Name text={n(p.n)} /></span></Link> <button className="btn small" onClick={() => itIs(m)}>{t('scan.this')}</button></li>;
             })}
           </ul>
         </div>

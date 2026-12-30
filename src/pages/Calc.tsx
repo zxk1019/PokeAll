@@ -8,7 +8,7 @@ import { useStored, useTeam, type PokeSet } from '../lib/storage';
 import { moveName, speciesName, toCalcPokemon, useCalc, withDefaults, type Calc } from '../lib/calc';
 import { toneStyle, typeSlug } from '../lib/pokemon';
 import { Page } from '../components/Hero';
-import { Section, Status, Thumb, Types } from '../components/ui';
+import { Name, Section, Status, Thumb, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { SetEditor } from '../components/SetEditor';
 
@@ -102,7 +102,7 @@ function SideCard({ calc, error, label, value, onChange }: { calc: Calc | null; 
         <>
           <div className="calc-mon">
             <Thumb id={p.id} size={170} />
-            <div><strong>{n(p.n)}</strong><Types ids={p.t} /></div>
+            <div><strong><Name text={n(p.n)} /></strong><Types ids={p.t} /></div>
           </div>
           {!calc ? <Status error={error} /> : speciesName(calc, db, p) === null ? <p className="note">{t('set.unsupported')}</p> : (
             <>

@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { showcase, toneStyle } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Artwork, Chips, Desc, PokemonChip, Section, SourceLink, Status, Thumb } from '../components/ui';
+import { Artwork, Chips, Desc, Name, PokemonChip, Section, SourceLink, Status, Thumb } from '../components/ui';
 
 export function AbilitiesPage() {
   const { data: db, error } = useDb();
@@ -49,7 +49,7 @@ export function AbilitiesPage() {
           return (
             <Link key={a.id} to={`/ability/${a.id}`} className="tile ability-tile" style={toneStyle(stars[0])}>
               <span className="trio">{stars.map(p => <Thumb key={p.id} id={p.id} size={120} />)}</span>
-              <strong>{a.ex && <span title={t(`ab.ex.${a.ex}` as Key)}>★ </span>}{n(a.n)}</strong>
+              <strong>{a.ex && <span title={t(`ab.ex.${a.ex}` as Key)}>★ </span>}<Name text={n(a.n)} /></strong>
               <span className="clamp">{n(a.d)}</span>
               <span>{species} {t('col.pokemon')}</span>
             </Link>

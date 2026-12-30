@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { defaultPokemon } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Desc, ItemIcon, PokemonChip, Section, Status, TypeBadge } from '../components/ui';
+import { Desc, ItemIcon, Name, PokemonChip, Section, Status, TypeBadge } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
 
 /** Cada categoria de objetos tiene su color */
@@ -66,7 +66,7 @@ export function ItemsPage() {
         {list.map(it => (
           <Link key={it.id} to={`/item/${it.id}`} className="tile item-tile" style={catTone(it.cat)}>
             <ItemIcon slug={it.slug} size={90} />
-            <strong>{n(it.n)}</strong>
+            <strong><Name text={n(it.n)} /></strong>
             <span className="clamp">{(!it.tm || db.moves.size > 0) && n(textOf(db, it))}</span>
           </Link>
         ))}
@@ -104,7 +104,7 @@ export function ItemPage({ id }: { id: number }) {
         <Section title={t('item.teaches')}>
           <Link to={`/move/${move.id}`} className="row-link">
             <span className="row-main">
-              <span className="row-title">{n(move.n)}</span>
+              <span className="row-title"><Name text={n(move.n)} /></span>
               <span className="row-sub">{n(move.d)}</span>
             </span>
             <TypeBadge id={move.t} small link={false} />

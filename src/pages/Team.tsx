@@ -6,7 +6,7 @@ import { TEAM_SIZE, useTeam } from '../lib/storage';
 import { effectiveness, multLabel, toneStyle } from '../lib/pokemon';
 import { speciesName, toShowdown, useCalc } from '../lib/calc';
 import { Page } from '../components/Hero';
-import { BackupHint, CopyNamesButton, Section, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
+import { BackupHint, CopyNamesButton, Name, Section, Sprite, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { SetEditor } from '../components/SetEditor';
 
@@ -40,7 +40,7 @@ function TeamSetsBody({ members }: { members: Pokemon[] }) {
       <div className="chips" role="tablist">
         {members.map((m, i) => (
           <button key={i} role="tab" aria-selected={i === slot} className={'chip set-tab' + (i === slot ? ' active' : '')} onClick={() => setSel(i)}>
-            <Sprite id={m.id} size={32} /> {n(m.n)}
+            <Sprite id={m.id} size={32} /> <span><Name text={n(m.n)} /></span>
           </button>
         ))}
       </div>
@@ -119,7 +119,7 @@ export function TeamPage() {
               {!viewingShared && <button className="slot-remove" onClick={() => remove(i)} aria-label={`✕ ${n(p.n)}`}>✕</button>}
               <Link to={`/pokemon/${p.id}`} className="slab-mon">
                 <Thumb id={p.id} size={190} />
-                <strong>{n(p.n)}</strong>
+                <strong><Name text={n(p.n)} /></strong>
               </Link>
               <Types ids={p.t} small />
             </div>

@@ -5,7 +5,7 @@ import { useI18n, type Key } from '../lib/i18n';
 import { dexNumber, toneStyle } from '../lib/pokemon';
 import { Link } from '../lib/router';
 import { Giant, useClearHeader } from './Stage';
-import { Artwork, Types } from './ui';
+import { Artwork, Name, Types } from './ui';
 
 /** Una pagina con el color del Pokemon que la ilustra. head: lo que va dentro de la cabecera (buscador, filtros) */
 export function Page({ title, mon, back, hint, head, tone, className = '', children }: {
@@ -42,7 +42,7 @@ export function Cover({ name, tone, style, art, crumb, side, children }: {
       <div className="big">{art}</div>
       <div className="stage-facts">
         <p className="breadcrumb">{crumb}</p>
-        <h1 className="second-name">{name}</h1>
+        <h1 className="second-name"><Name text={name} /></h1>
         {children}
       </div>
       {side && <div className="stage-stats">{side}</div>}
@@ -80,7 +80,7 @@ export function Duel({ pair, cls, value, onPick, disabled }: {
       {pair.map((p, i) => (
         <button key={p.id} type="button" className={'duel-side ' + (cls?.(i) ?? '')} style={toneStyle(p)} onClick={() => onPick(i)} disabled={disabled}>
           <Artwork id={p.id} size={475} alt="" eager />
-          <strong>{n(p.n)}</strong>
+          <strong><Name text={n(p.n)} /></strong>
           <Types ids={p.t} link={false} />
           {value?.(i)}
         </button>
@@ -103,7 +103,7 @@ export function Reveal({ p, label, good, children }: { p: Pokemon; label: string
       <div className="reveal-art"><Artwork id={p.id} size={475} alt={n(p.n)} eager /></div>
       <div className="reveal-info">
         <p className={good ? 'verdict good' : 'verdict'} role="status">{label}</p>
-        <h2><Link to={`/pokemon/${p.id}`}>{n(p.n)}</Link> <small>{dexNumber(p.sp)}</small></h2>
+        <h2><Link to={`/pokemon/${p.id}`}><Name text={n(p.n)} /></Link> <small>{dexNumber(p.sp)}</small></h2>
         <Types ids={p.t} />
         <div className="actions">{children}</div>
       </div>

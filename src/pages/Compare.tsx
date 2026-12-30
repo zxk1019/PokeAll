@@ -3,7 +3,7 @@ import { useI18n, type Key } from '../lib/i18n';
 import { Link, useQueryParam } from '../lib/router';
 import { defensiveChart, formatHeight, formatWeight, toneStyle, total } from '../lib/pokemon';
 import { Page } from '../components/Hero';
-import { Artwork, Section, Status, Thumb, TypeBadge, Types } from '../components/ui';
+import { Artwork, Name, Section, Status, Thumb, TypeBadge, Types } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 
 const MAX = 4;
@@ -30,7 +30,7 @@ export function ComparePage() {
         {mons.map(p => (
           <section key={p.id} className="slab" style={toneStyle(p)}>
             <button className="slot-remove" onClick={() => remove(p.id)} aria-label={`${t('cmp.remove')} ${n(p.n)}`}>✕</button>
-            <Link to={`/pokemon/${p.id}`} className="slab-mon"><Artwork id={p.id} size={260} alt="" /><strong>{n(p.n)}</strong></Link>
+            <Link to={`/pokemon/${p.id}`} className="slab-mon"><Artwork id={p.id} size={260} alt="" /><strong><Name text={n(p.n)} /></strong></Link>
             <Types ids={p.t} />
             <dl>
               <div><dt>{t('pk.height')}</dt><dd>{formatHeight(p.h)}</dd></div>

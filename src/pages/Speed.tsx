@@ -6,7 +6,7 @@ import { Link } from '../lib/router';
 import { toneStyle } from '../lib/pokemon';
 import { useTeam } from '../lib/storage';
 import { Page } from '../components/Hero';
-import { Chips, Section, Status, Thumb } from '../components/ui';
+import { Chips, Name, Section, Status, Thumb } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 import { NumberInput } from '../components/SetEditor';
 
@@ -101,7 +101,7 @@ export function SpeedPage() {
             <div className="calc-mon">
               <Thumb id={me.id} size={130} />
               <div>
-                <strong>{n(me.n)}</strong>
+                <strong><Name text={n(me.n)} /></strong>
                 <span className="speed-mine">{my}</span> <span className="muted">{t('stat.5')}</span>
               </div>
             </div>
@@ -146,7 +146,7 @@ export function SpeedPage() {
           <tbody>
             {list.slice(0, limit).map(p => (
               <tr key={p.id} className={p.id === mine ? 'sel' : ''}>
-                <td><Link to={`/pokemon/${p.id}`} className="speed-mon"><Thumb id={p.id} size={44} /> {n(p.n)}</Link></td>
+                <td><Link to={`/pokemon/${p.id}`} className="speed-mon"><Thumb id={p.id} size={44} /> <span><Name text={n(p.n)} /></span></Link></td>
                 <td className="speed-base" style={toneStyle(p)}><span style={{ width: `${p.s[SPE] / 2}%` }} /><b>{p.s[SPE]}</b></td>
                 {speeds(p).map((v, i) => <td key={i} className={'num' + cls(v)}>{v}</td>)}
               </tr>

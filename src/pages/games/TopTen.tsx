@@ -6,7 +6,7 @@ import { artworkUrl, randomInt, toneStyle } from '../../lib/pokemon';
 import { replay, type Step } from '../../lib/ranking';
 import { useStored } from '../../lib/storage';
 import { Arena, Duel, Page } from '../../components/Hero';
-import { Artwork, Status, Thumb } from '../../components/ui';
+import { Artwork, Name, Status, Thumb } from '../../components/ui';
 
 type Saved = { ids: number[]; steps: Step[] };
 
@@ -153,7 +153,7 @@ export function TopTenPage() {
       {top.length === 0 ? <p className="empty">{t('top.none')}</p> : (
         <ol className="top-list">
           {top.map((p, i) => (
-            <li key={p.id} style={toneStyle(p)}><Link to={`/pokemon/${p.id}`} className="slab"><span className="top-pos">{i + 1}</span><Artwork id={p.id} size={i < 3 ? 260 : 150} alt="" /><strong>{n(p.n)}</strong></Link></li>
+            <li key={p.id} style={toneStyle(p)}><Link to={`/pokemon/${p.id}`} className="slab"><span className="top-pos">{i + 1}</span><Artwork id={p.id} size={i < 3 ? 260 : 150} alt="" /><strong><Name text={n(p.n)} /></strong></Link></li>
           ))}
         </ol>
       )}

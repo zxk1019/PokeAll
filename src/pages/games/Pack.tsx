@@ -7,7 +7,7 @@ import { useI18n } from '../../lib/i18n';
 import { isRare, useAlbum } from '../../lib/pack';
 import { calm, dexNumber, thumbUrl, toneStyle } from '../../lib/pokemon';
 import { Link } from '../../lib/router';
-import { Artwork, Status, Thumb, Types } from '../../components/ui';
+import { Artwork, Name, Status, Thumb, Types } from '../../components/ui';
 
 /** copies: cuantas hay en el album (solo alli) */
 export function Card({ p, i = 0, copies }: { p: Pokemon; i?: number; copies?: number }) {
@@ -24,7 +24,7 @@ export function Card({ p, i = 0, copies }: { p: Pokemon; i?: number; copies?: nu
     <Link to={`/pokemon/${p.id}`} className={'mon-card' + (isRare(p) ? ' rare' : '')} style={{ ...toneStyle(p), '--i': i } as CSSProperties} onPointerMove={tilt} onPointerLeave={rest} onClick={e => flyTo(e, p.id)}>
       <span className="face">
         <span className="foil" />
-        <span className="card-top"><strong>{n(p.n)}</strong>{dexNumber(p.sp)}</span>
+        <span className="card-top"><strong><Name text={n(p.n)} /></strong>{dexNumber(p.sp)}</span>
         {copies ? <Thumb id={p.id} size={256} /> : <Artwork id={p.id} eager />}
         <span className="card-foot">{copies! > 1 && <b>×{copies}</b>}<Types ids={p.t} small link={false} /></span>
         <span className="glare" />

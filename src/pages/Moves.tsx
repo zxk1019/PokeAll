@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { moveStar, typeSlug } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Artwork, Desc, PokemonChip, Section, Status, Types } from '../components/ui';
+import { Artwork, Desc, Name, PokemonChip, Section, Status, Types } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
 
 const SORTS = ['name', 'power', 'accuracy', 'pp'] as const;
@@ -77,7 +77,7 @@ export function MovesPage() {
         {list.map(m => (
           <Link key={m.id} to={`/move/${m.id}`} className={`move-tile t-${typeSlug(m.t)}`}>
             <span className="move-top"><span>{n(db.meta.types[m.t - 1].n)}</span><MoveClass c={m.c} /></span>
-            <strong>{n(m.n)}</strong>
+            <strong><Name text={n(m.n)} /></strong>
             <span className="clamp">{n(m.d)}</span>
             <span className="move-nums">
               <span><b>{m.p ?? '—'}</b> {t('col.power')}</span>

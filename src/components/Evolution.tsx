@@ -4,7 +4,7 @@ import type { Db, EvoCond } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { defaultPokemon, toneStyle } from '../lib/pokemon';
 import { Link } from '../lib/router';
-import { Thumb, Types } from './ui';
+import { Name, Thumb, Types } from './ui';
 
 /** Cambia {x} y {n} de una plantilla por elementos de React (enlaces, etc.) */
 function fmt(template: string, vars: Record<string, ReactNode>): ReactNode {
@@ -116,7 +116,7 @@ function Node({ db, speciesId, pokemonId, current, recurse }: { db: Db; speciesI
     <div className="evo-node">
       <Link to={`/pokemon/${p.id}`} className={'evo-mon' + (p.id === current ? ' current' : '')} style={toneStyle(p)} aria-current={p.id === current ? 'page' : undefined}>
         <Thumb id={p.id} size={130} />
-        <span className="evo-name">{n(p.n)}</span>
+        <span className="evo-name"><Name text={n(p.n)} /></span>
         <Types ids={p.t} small link={false} />
       </Link>
       {branches.length > 0 && (

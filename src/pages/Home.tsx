@@ -3,7 +3,7 @@ import { useDb, type Db, type L } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Link } from '../lib/router';
 import { Stage } from '../components/Stage';
-import { Desc, PokemonCard, Status, Thumb, Types } from '../components/ui';
+import { Desc, Name, PokemonCard, Status, Thumb, Types } from '../components/ui';
 import { randomInt, typeSlug } from '../lib/pokemon';
 
 /** Especie del "Pokémon del día" de la portada (Daily.tsx la evita para que no destripe el secreto) */
@@ -45,7 +45,7 @@ function Hero({ db }: { db: Db }) {
     <Stage p={p} from={from} onStep={step} className="home-stage">
       <div className="stage-facts">
         {id === daily && <p className="stage-note">{t('home.daily')}</p>}
-        <p className="second-name">{n(p.n)}</p>
+        <p className="second-name"><Name text={n(p.n)} /></p>
         <Types ids={p.t} />
         {d ? <Desc text={d} /> : <div className="desc wait" />}
       </div>

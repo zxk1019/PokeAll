@@ -4,7 +4,7 @@ import { useDb } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { search, type Kind, type SearchEntry } from '../lib/search';
 import { navigate } from '../lib/router';
-import { ItemIcon, Thumb } from './ui';
+import { ItemIcon, Name, Thumb } from './ui';
 import { typeSlug } from '../lib/pokemon';
 
 export function entryPath(e: SearchEntry): string {
@@ -113,7 +113,7 @@ export function SearchBox({ kinds, placeholder, onPick, autoFocus, big, shortcut
             >
               <span className="sugg-icon"><EntryIcon e={e} /></span>
               <span className="sugg-text">
-                <span className="sugg-name">{n(e.n)}</span>
+                <span className="sugg-name"><Name text={n(e.n)} /></span>
               </span>
               <span className="sugg-kind">{t(`kind.${e.kind}` as const)}</span>
             </li>

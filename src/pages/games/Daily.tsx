@@ -7,7 +7,7 @@ import { href } from '../../lib/router';
 import { useStored } from '../../lib/storage';
 import { formatHeight, formatWeight, total } from '../../lib/pokemon';
 import { Arena, Reveal } from '../../components/Hero';
-import { Status, Thumb, TypeBadge } from '../../components/ui';
+import { Name, Status, Thumb, TypeBadge } from '../../components/ui';
 import { dailySpecies } from '../Home';
 
 const MAX_TRIES = 8;
@@ -110,7 +110,7 @@ export function DailyPage() {
               <div className="daily-suggest">
                 {suggestions.map(p => (
                   <button key={p.id} type="button" className="chip" onClick={() => guess(p)}>
-                    <Thumb id={p.id} size={40} /> {n(p.n)}
+                    <Thumb id={p.id} size={40} /> <span><Name text={n(p.n)} /></span>
                   </button>
                 ))}
               </div>
@@ -133,7 +133,7 @@ export function DailyPage() {
           </div>
           {[...guesses].reverse().map(p => (
             <div key={p.id} className="daily-row" role="row">
-              <span className={'daily-cell daily-name ' + (p.id === secret.id ? 'hit' : '')}><Thumb id={p.id} size={48} /> {n(p.n)}</span>
+              <span className={'daily-cell daily-name ' + (p.id === secret.id ? 'hit' : '')}><Thumb id={p.id} size={48} /> <span><Name text={n(p.n)} /></span></span>
               <Num guess={p.gen} secret={secret.gen} label={String(p.gen)} />
               {typeCell(p, 0)}
               {typeCell(p, 1)}

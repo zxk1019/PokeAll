@@ -362,6 +362,9 @@ select { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border)
 .stage .tag { background: var(--glass); color: var(--text); padding: 5px 12px; font-size: 0.85rem; }
 .second-name { margin: 0 0 10px; font-size: clamp(2rem, 2.5vw, 2.25rem); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; }
 @media (min-width: 901px) { .second-name { min-width: min-content; } }
+/* Lo que va entre parentesis detras de un nombre: baja entero a la linea siguiente si no cabe */
+.paren { display: inline-block; font-size: 0.85em; font-weight: 600; }
+:is(h1, h2, .second-name) .paren { font-size: 0.55em; }
 .stage-facts .desc { margin-top: 14px; font-weight: 500; }
 .stage-facts .desc p:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .stage-facts .desc.wait { min-height: 4lh; }

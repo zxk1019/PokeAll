@@ -227,9 +227,15 @@ export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: bool
         {showFav && isFav(p.id) && <span aria-hidden>★</span>}
         {showFav && scanned.includes(p.sp) && <span role="img" aria-label={t('dex.isScanned')} title={t('dex.isScanned')}>📷</span>}
       </span>
-      <strong>{n(p.n)}</strong>
+      <strong><Name text={n(p.n)} /></strong>
     </Link>
   );
+}
+
+/** Un nombre con lo que lleva entre parentesis mas pequeño: "Pikachu (Gigamax)" */
+export function Name({ text }: { text: string }) {
+  const [, name, label] = text.match(/^(.+?) (\(.+\))$/) ?? [, text];
+  return <>{name}{label && <> <small className="paren">{label}</small></>}</>;
 }
 
 /** Enlace pequeño a un Pokémon: sprite + nombre. */
@@ -238,7 +244,7 @@ export function PokemonChip({ p, note }: { p: Pokemon; note?: ReactNode }) {
   return (
     <Link to={`/pokemon/${p.id}`} className="poke-chip">
       <Sprite id={p.id} size={40} />
-      <span>{n(p.n)}</span>
+      <span><Name text={n(p.n)} /></span>
       {note != null && <span className="chip-note">{note}</span>}
     </Link>
   );
