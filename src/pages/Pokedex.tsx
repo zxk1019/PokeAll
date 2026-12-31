@@ -6,7 +6,7 @@ import { search } from '../lib/search';
 import { useFavorites, useScanned } from '../lib/storage';
 import { defaultPokemon, effectiveness, total, typeSlug } from '../lib/pokemon';
 import { Page } from '../components/Hero';
-import { Chips, PokemonCard, Status, Types } from '../components/ui';
+import { Chips, PokemonCard, Status, Types, useGradual } from '../components/ui';
 import { SearchBox } from '../components/SearchBox';
 
 const MAX_MOVES = 4;
@@ -80,6 +80,9 @@ export function Pokedex() {
     return out.sort(sorter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db, q, gen, typeParam, sort, forms, onlyFavs, onlyScanned, cat, favs.join(','), scanned.join(','), lang, ability, movesParam, minParam, learnsets]);
+
+  const shown = useGradual(list);
+  const cards = useMemo(() => shown.map(p => <PokemonCard key={p.id} p={p} showFav />), [shown]);
 
   if (!db) return <Status error={error} />;
 
@@ -194,7 +197,7 @@ export function Pokedex() {
       )}
       {list.length === 0 ? <p className="empty">{t('dex.empty')}</p> : (
         <div className="poke-grid">
-          {list.map(p => <PokemonCard key={p.id} p={p} showFav />)}
+          {cards}
         </div>
       )}
       </>}

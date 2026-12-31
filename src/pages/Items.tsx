@@ -5,7 +5,7 @@ import { Link, useQueryParam } from '../lib/router';
 import { search } from '../lib/search';
 import { defaultPokemon } from '../lib/pokemon';
 import { Cover, Page } from '../components/Hero';
-import { Desc, ItemIcon, Name, PokemonChip, Section, Status, TypeBadge } from '../components/ui';
+import { Desc, ItemIcon, Name, PokemonChip, Section, Status, TypeBadge, useGradual } from '../components/ui';
 import { MoveClass } from '../components/Learnset';
 
 /** Cada categoria de objetos tiene su color */
@@ -31,6 +31,15 @@ export function ItemsPage() {
       return true;
     });
   }, [db, q, pocket, cat]);
+
+  const shown = useGradual(list);
+  const tiles = useMemo(() => db && shown.map(it => (
+    <Link key={it.id} to={`/item/${it.id}`} className="tile item-tile" style={catTone(it.cat)}>
+      <ItemIcon slug={it.slug} size={90} />
+      <strong><Name text={n(it.n)} /></strong>
+      <span className="clamp">{(!it.tm || db.moves.size > 0) && n(textOf(db, it))}</span>
+    </Link>
+  )), [db, shown, n]);
 
   if (!db) return <Status error={error} />;
 
@@ -63,13 +72,7 @@ export function ItemsPage() {
     }>
       {q.trim() && !db.search.length ? <Status error={error} /> : <p className="muted count">{t('items.count', { n: list.length })}</p>}
       <div className="item-grid">
-        {list.map(it => (
-          <Link key={it.id} to={`/item/${it.id}`} className="tile item-tile" style={catTone(it.cat)}>
-            <ItemIcon slug={it.slug} size={90} />
-            <strong><Name text={n(it.n)} /></strong>
-            <span className="clamp">{(!it.tm || db.moves.size > 0) && n(textOf(db, it))}</span>
-          </Link>
-        ))}
+        {tiles}
       </div>
     </Page>
   );

@@ -1,5 +1,5 @@
 // Piezas pequeñas que se usan en muchas páginas.
-import { useState, type ReactEventHandler, type ReactNode } from 'react';
+import { useDeferredValue, useMemo, useState, type ReactEventHandler, type ReactNode } from 'react';
 import type { L, Lang, Pokemon, Source, Species, Src } from '../lib/data';
 import { useI18n, type Key } from '../lib/i18n';
 import { artworkUrl, defaultPokemon, dexNumber, itemSpriteUrl, spriteUrl, thumbUrl, toneStyle, typeSlug } from '../lib/pokemon';
@@ -210,6 +210,15 @@ export function Section({ title, children, id, aside }: { title: ReactNode; chil
       {children}
     </section>
   );
+}
+
+/**
+ * Para listas de mas de 1000 tarjetas: dibujarlas va despues, sin frenar lo que se escribe.
+ * Mientras, se dejan las que hay; si son pocas (se acaba de borrar el filtro), salen enseguida las primeras de la lista nueva.
+ */
+export function useGradual<T>(list: T[]): T[] {
+  const drawn = useDeferredValue(list);
+  return useMemo(() => (drawn.length < list.length / 2 ? list.slice(0, 60) : drawn), [drawn, list]);
 }
 
 export function PokemonCard({ p, showFav = false }: { p: Pokemon; showFav?: boolean }) {
