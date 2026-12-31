@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- La abre figures.mjs: fotografia cada modelo 3D como si fuera una figura de plastico, sin fondo -->
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const SIZE = 512, SAVED = 320;
+/** Azar que siempre sale igual, para poder repetir el resultado */
+const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(SIZE, SIZE);
+renderer.setClearColor(0, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+const room = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/three/examples/jsm/libs/draco/gltf/')).setMeshoptDecoder(MeshoptDecoder);
+
+const plastic = m => new THREE.MeshPhysicalMaterial({
+  map: m.map, color: m.color, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors,
+  normalMap: m.normalMap ?? null, emissive: m.emissive ?? 0, emissiveMap: m.emissiveMap ?? null, emissiveIntensity: 0.5, clearcoatRoughness: 0.3,
+});
+
+/** Guarda varias vistas del modelo, cada una con otro angulo, otra luz y otro brillo */
+window.shoot = async (file, name, views, seed) => {
+  const rnd = random(seed);
+  for (let i = 0; i < 5; i++) rnd();
+  const { scene: model, animations } = await loader.loadAsync('/models/' + encodeURIComponent(file));
+  const materials = [];
+  model.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    mesh.frustumCulled = false;
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(plastic) : plastic(mesh.material);
+    materials.push(...[mesh.material].flat());
+  });
+  const scene = new THREE.Scene(), sky = new THREE.HemisphereLight(0xffffff, 0x887766), sun = new THREE.DirectionalLight();
+  scene.environment = room;
+  scene.add(model, sky, sun, sun.target);
+  const mixer = animations.length ? new THREE.AnimationMixer(model) : null;
+  let saved = 0;
+  for (let v = 0; v < views; v++) {
+    if (mixer) { // otra postura
+      const clip = animations[Math.floor(rnd() * Math.min(3, animations.length))];
+      mixer.stopAllAction();
+      mixer.clipAction(clip).play();
+      mixer.setTime(rnd() * clip.duration);
+    }
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model, true), center = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2;
+    // Casi siempre por delante, y desde un poco por debajo hasta bastante por encima
+    const turn = v ? (rnd() + rnd() - 1) * 2.4 : 0.35, height = v ? -0.12 + rnd() * 0.85 : 0.15, far = radius / Math.sin((14 * Math.PI) / 180);
+    const camera = new THREE.PerspectiveCamera(28, 1, radius * 0.05, radius * 50);
+    camera.position.set(Math.sin(turn) * Math.cos(height), Math.sin(height), Math.cos(turn) * Math.cos(height)).multiplyScalar(far).add(center);
+    camera.lookAt(center);
+    scene.environmentIntensity = 0.5 + rnd() * 0.7;
+    sky.intensity = 0.3 + rnd();
+    sun.intensity = 0.5 + rnd() * 2.2;
+    sun.color.setHSL(0.08 + rnd() * 0.05, 0.5 * rnd(), 0.85);
+    sun.position.set(camera.position.x + (rnd() - 0.5) * far * 2, center.y + far * (0.4 + rnd()), camera.position.z + (rnd() - 0.5) * far);
+    sun.target.position.copy(center);
+    const roughness = 0.15 + rnd() * 0.6, clearcoat = rnd();
+    for (const m of materials) Object.assign(m, { roughness, clearcoat });
+    renderer.render(scene, camera);
+    const image = await crop(renderer.domElement);
+    if (image) await fetch(`/save/${name}_${saved++}.webp`, { method: 'POST', body: image });
+  }
+  for (const m of materials) { m.map?.dispose(); m.dispose(); }
+  model.traverse(mesh => mesh.geometry?.dispose());
+  return saved;
+};
+
+/** Quita lo transparente de alrededor */
+async function crop(source) {
+  const c = new OffscreenCanvas(SIZE, SIZE), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(source, 0, 0);
+  const { data } = g.getImageData(0, 0, SIZE, SIZE);
+  let x0 = SIZE, x1 = 0, y0 = SIZE, y1 = 0;
+  for (let i = 0; i < SIZE * SIZE; i++) if (data[i * 4 + 3] > 40) {
+    const x = i % SIZE, y = Math.floor(i / SIZE);
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, scale = Math.min(1, SAVED / Math.max(w, h));
+  if (w < 20) return null;
+  const out = new OffscreenCanvas(Math.ceil(w * scale), Math.ceil(h * scale)), o = out.getContext('2d');
+  o.imageSmoothingQuality = 'high';
+  o.drawImage(c, x0, y0, w, h, 0, 0, out.width, out.height);
+  return out.convertToBlob({ type: 'image/webp', quality: 0.9 });
+}
+document.title = 'listo';
+</script>

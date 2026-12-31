@@ -1,5 +1,5 @@
 // Escaner: reconoce el Pokemon de una foto dentro del navegador, la foto no sale del dispositivo.
-// 1. SigLIP 2 (Google, Apache 2.0) resume la foto en 768 numeros.
+// 1. SigLIP 2 (Google, Apache 2.0), afinado con figuras de Pokemon, resume la foto en 768 numeros.
 // 2. versions.bin tiene otros 768 por version (formas y variocolores) y por tipo de fondo sin Pokemon: gana la especie que mas se parece. Como se hizo: scripts/scan/README.md
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 
@@ -17,7 +17,7 @@ const ALL: Zone[] = [WHOLE, ...CLOSER.flatMap(zoom => [0, 0.5, 1].flatMap(y => [
 const CENTER = CLOSER.map((zoom): Zone => [zoom, 0.5, 0.5]);
 const DOUBT = 0.6;
 /** Lo que ocupa la primera descarga: el modelo y el motor */
-export const DOWNLOAD_MB = 89;
+export const DOWNLOAD_MB = 95;
 /** id: la forma que mas se parece dentro de esa especie */
 export interface Match { sp: number; id: number; p: number }
 
@@ -42,7 +42,7 @@ export function loadScanner(onProgress: (mb: number) => void): Promise<Scanner> 
     let bytes = 0;
     const add = (n: number) => { bytes += n; onProgress(bytes / 1e6); };
     const [ort, wasm, model, heads] = await Promise.all([
-      import('onnxruntime-web/webgpu'), download(wasmUrl, add), download(DIR + 'siglip2-b32-q4.onnx', add), download(DIR + 'versions-2.bin', add),
+      import('onnxruntime-web/webgpu'), download(wasmUrl, add), download(DIR + 'siglip2-b32-q4-3.onnx', add), download(DIR + 'versions-3.bin', add),
     ]);
     ort.env.wasm.wasmBinary = wasm.buffer as ArrayBuffer;
     ort.env.wasm.numThreads = 1; // con mas hilos hacen falta cabeceras que GitHub Pages no deja poner

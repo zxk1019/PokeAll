@@ -1,6 +1,6 @@
-// Entrena el escaner: crea public/scan/versions-2.bin. Ver README.md de esta carpeta.
-//   node scripts/scan/train.mjs          pesos finales, tambien con las cartas de prueba
-//   node scripts/scan/train.mjs --test   aparta imagenes, mide el acierto y no guarda nada
+// Primer paso para entrenar el escaner: baja las imagenes y calcula el clasificador del que parte tune.py. Ver README.md de esta carpeta.
+//   node scripts/scan/train.mjs          crea data-raw/scan/start.bin
+//   node scripts/scan/train.mjs --test   mide el acierto y no guarda nada
 // Las imagenes y los calculos se guardan en data-raw/scan (no se sube a git), asi se puede cortar y seguir.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -200,8 +200,8 @@ function cluster(vectors) {
 function train(testing) {
   const all = readdirSync(EMB).flatMap(f => JSON.parse(readFileSync(join(EMB, f), 'utf8')));
   const names = JSON.parse(readFileSync(join(DIR, 'names.json'), 'utf8'));
-  // Los modelos de Showdown solo sirven para medir; las cartas de prueba si se usan en los pesos finales
-  const data = all.filter(x => (testing ? !x[0].endsWith(' test') : !x[0].startsWith('showdown')));
+  // Los modelos de Showdown y las cartas de prueba solo sirven para medir
+  const data = all.filter(x => !x[0].endsWith(' test'));
 
   const backs = data.filter(x => x[0] === 'fondo');
   const groups = new Map(cluster(backs.map(x => x[2])).map((g, i) => [backs[i], g]));
@@ -215,7 +215,8 @@ function train(testing) {
     c.n++;
     for (let k = 0; k < DIM; k++) c.mean[k] += x[2][k];
   }
-  const classes = [...versions.values()], pokemon = classes.filter(c => c.sp);
+  // En orden: los fondos y, de cada Pokemon, la version normal antes que la variocolor (tune.py cuenta con ello)
+  const classes = [...versions].sort((a, b) => a[0] - b[0]).map(x => x[1]), pokemon = classes.filter(c => c.sp);
   for (const c of classes) for (let k = 0; k < DIM; k++) c.mean[k] /= c.n;
   for (const c of pokemon) for (let k = 0; k < DIM; k++) center[k] += c.mean[k] / pokemon.length;
   // Covarianza dentro de cada version (solo la mitad de abajo: es simetrica)
@@ -251,8 +252,8 @@ function train(testing) {
 
   if (!testing) {
     const parts = [new Float32Array([scale]), bias, Uint16Array.from(classes, c => c.id), Uint16Array.from(classes, c => c.sp), bytes];
-    writeFileSync(join(ROOT, 'public', 'scan', 'versions-2.bin'), Buffer.concat(parts.map(x => Buffer.from(x.buffer))));
-    console.log(`versions-2.bin guardado: ${classes.length} versiones`);
+    writeFileSync(join(DIR, 'start.bin'), Buffer.concat(parts.map(x => Buffer.from(x.buffer))));
+    console.log(`start.bin guardado: ${classes.length} versiones`);
     return;
   }
   const results = [];

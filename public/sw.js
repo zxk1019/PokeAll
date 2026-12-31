@@ -7,9 +7,9 @@ const ASSETS = [/* __BUILD_ASSETS__ */];
 const CORE = `tridex-core-${VERSION}`;
 const IMAGES = 'tridex-images';
 const MAX_IMAGES = 2500;
-// El escaner pesa unos 89 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
-// Si cambia el modelo, hay que cambiar este nombre: asi se borra el antiguo. El clasificador lleva el numero en su nombre.
-const SCAN = 'pokeall-scan-2';
+// El escaner pesa unos 95 MB: solo se guarda si se usa, y aparte para no volver a bajarlo en cada version.
+// Si cambia el modelo, hay que cambiar este nombre: asi se borra el antiguo.
+const SCAN = 'pokeall-scan-3';
 
 const DATA = ['meta', 'dex', 'species', 'pokemon', 'evolutions', 'abilities', 'ability-effects', 'moves', 'items', 'learnsets', 'search', 'tones']
   .map(name => `./data/${name}.json`);

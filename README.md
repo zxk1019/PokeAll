@@ -99,17 +99,17 @@ No hace falta tocar nada para que los móviles que ya tienen la app descarguen l
 | Sin internet | Service worker propio (`public/sw.js`) | Guarda la web, los datos y las imágenes. |
 | Guardado | `localStorage` | Favoritos, equipos, álbum, idioma, tema y récords y rachas de los minijuegos. Se puede guardar en un archivo desde Herramientas → Copia de seguridad. |
 | Cuentas | [Firebase](https://firebase.google.com) (Authentication y Firestore, plan gratis) | No hace falta un servidor propio y entra con Google. Solo se descarga al abrir Mi cuenta o si hay sesión. |
-| Pruebas | [Vitest](https://vitest.dev) (`npm test`) | Comprueban los datos, el buscador, la captura, la calculadora de daño y los juegos diarios. |
+| Pruebas | [Vitest](https://vitest.dev) (`npm test`) | Comprueban los datos, el buscador, la captura, la calculadora de daño, los juegos diarios y el escáner con fotos reales. |
 | Publicación | GitHub Actions + GitHub Pages | Cada push a `main` pasa las pruebas, compila y publica la web sola. Si una prueba falla, no se publica. |
 
 ### El escáner
 
 Todo pasa en el navegador: la foto no se envía a ningún servidor.
 
-1. [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256) (Google, licencia Apache 2.0), un modelo de visión de 58 MB, resume la foto en 768 números. Lo ejecuta [onnxruntime-web](https://onnxruntime.ai) (MIT), con la tarjeta gráfica (WebGPU) si se puede.
-2. Un clasificador propio (`public/scan/versions-2.bin`, 2 MB) compara esos números con los de cada versión de cada Pokémon. Está entrenado con ilustraciones, renders 3D, cartas, los nombres en inglés y fotos corrientes sin ningún Pokémon, para que no confunda el fondo con uno; el proceso está en [`scripts/scan/`](scripts/scan/README.md).
+1. [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256) (Google, licencia Apache 2.0), un modelo de visión de 64 MB, resume la foto en 768 números. Lo he afinado para que reconozca Pokémon, sobre todo figuras y peluches. Lo ejecuta [onnxruntime-web](https://onnxruntime.ai) (MIT), con la tarjeta gráfica (WebGPU) si se puede.
+2. Un clasificador propio (`public/scan/versions-3.bin`, 2 MB) compara esos números con los de cada versión de cada Pokémon. Los dos se han entrenado con ilustraciones, cartas, fotos de figuras de [Kasadera](https://www.flickr.com/photos/42160904@N08/) (CC BY 2.0), modelos 3D fotografiados como si fueran figuras y fotos corrientes sin ningún Pokémon, para que no confundan el fondo con uno; el proceso está en [`scripts/scan/`](scripts/scan/README.md).
 
-Son unos 89 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Si el navegador puede usar la tarjeta gráfica, busca al Pokémon por toda la foto; si no, solo por el centro. También dice la forma (un Raichu de Alola sale como tal), aunque ahí falla más.
+Son unos 95 MB que solo se descargan la primera vez que se usa, y luego funciona sin internet. No siempre acierta: por eso enseña también los 4 siguientes que más se parecen. Si el navegador puede usar la tarjeta gráfica, busca al Pokémon por toda la foto; si no, solo por el centro. También dice la forma (un Raichu de Alola sale como tal), aunque ahí falla más.
 
 ### Las cuentas
 
@@ -157,7 +157,7 @@ src/pages/          una página por sección
 src/pages/games/    los minijuegos (uno por archivo, y la lista en Games.tsx)
 tests/              pruebas automáticas (npm test)
 scripts/scan/       cómo se entrena el escáner
-public/scan/        modelo del escáner (60 MB, solo se descarga al usarlo)
+public/scan/        modelo del escáner (66 MB, solo se descarga al usarlo)
 ```
 
 ## Ideas para más adelante

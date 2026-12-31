@@ -1,6 +1,6 @@
 // El modelo q4f16 calcula en 16 bits y cada tarjeta grafica redondea a su manera (salen resultados distintos).
 // Aqui los pesos siguen guardados en 16 bits, asi que pesa lo mismo, pero se pasan a 32 al cargar y se calcula todo en 32.
-//   node scripts/scan/to32.mjs      crea public/scan/siglip2-b32-q4.onnx con el modelo que baja train.mjs
+//   node scripts/scan/to32.mjs      crea data-raw/scan/start.onnx con el modelo que baja train.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import protobuf from 'protobufjs';
 
@@ -24,4 +24,4 @@ for (const w of graph.initializer.filter(t => t.data_type === FLOAT16)) {
   graph.node.unshift(cast(w.name + '_f16', w.name));
   w.name += '_f16';
 }
-writeFileSync('public/scan/siglip2-b32-q4.onnx', Model.encode(Model.fromObject(Model.toObject(model))).finish());
+writeFileSync('data-raw/scan/start.onnx', Model.encode(Model.fromObject(Model.toObject(model))).finish());
